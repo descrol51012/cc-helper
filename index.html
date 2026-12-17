@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>信用卡優惠助手</title>
+<meta name="claude:search" content="手機優先的信用卡回饋查詢工具：輸入店名、金額、付款方式與平日或假日，立刻顯示該刷哪張卡、先切哪個權益方案、回饋幾趴與約多少點。比較國泰 CUBE 卡與台新玫瑰卡（Richart 切換刷）兩張卡，可依自己的等級與自動扣繳設定計算。像是刷卡回饋計算機或信用卡權益比較表。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111214">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="刷卡助手">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#ffffff,#1e2022);--ink:light-dark(#111214,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#d3d5d9,#2e3134);--acc:#ff4f00;--acc-ink:#fff;--soft:light-dark(#fff1ea,#2a1a12);--warn:light-dark(#8a4b00,#ffb26b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg)}
+.bar{max-width:600px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:10px 16px}
+.bar h1{font-size:17px;margin:0;font-weight:700;flex:1;white-space:nowrap}
+nav{display:flex;gap:4px}
+nav a{color:inherit;text-decoration:none;font-size:15px;padding:10px 12px;border-radius:8px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--acc);color:var(--acc-ink)}
+main{max-width:600px;margin:0 auto;padding:14px 16px 60px}
+section[hidden]{display:none}
+label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
+input[type=text],input[type=number],input[type=date],select{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-height:48px}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 12px;min-height:40px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips.ask button{border-color:var(--acc)}
+.catline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px;font-size:14px;color:var(--mute)}
+.catline.ask{color:var(--ink);font-weight:600}
+.catline button{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;min-height:40px;cursor:pointer}
+#cat[hidden]{display:none}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;border:0;background:var(--panel);color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#res{margin-top:16px}
+.card{background:var(--panel);border-radius:14px;padding:16px;border:1.5px solid var(--line)}
+.win{border:0;background:var(--ink);color:var(--bg)}
+.win .k{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.k{font-size:13px;color:var(--mute)}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 2px}
+.big b{font-size:52px;line-height:1.05;font-weight:700;color:var(--acc);font-family:Geist,sans-serif}
+.big span{font-size:18px;font-weight:500}
+.who{font-size:22px;font-weight:700;line-height:1.25;margin:2px 0}
+.step{display:inline-block;background:var(--acc);color:var(--acc-ink);border-radius:8px;padding:3px 10px;font-weight:600;margin-top:6px}
+ul.cond{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14.5px}
+ul.cond li{padding-left:18px;position:relative}
+ul.cond li::before{content:"";position:absolute;left:3px;top:.62em;width:7px;height:7px;border-radius:2px;background:var(--acc)}
+ul.cond li.ok::before{background:#2fbf71}
+.second{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.second .r{font-size:24px;font-weight:700}
+.diff{margin-left:auto;font-size:14px;color:var(--warn);font-weight:600}
+.hint{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14.5px}
+details{margin-top:10px}
+summary{cursor:pointer;font-size:14.5px;color:var(--mute);min-height:40px;display:flex;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-weight:600}
+.empty{color:var(--mute);padding:18px 4px}
+h2{font-size:22px;margin:18px 0 8px;line-height:1.2}
+h3{font-size:17px;margin:14px 0 4px}
+.plan{border-top:1px solid var(--line);padding:10px 0}
+.plan:first-of-type{border-top:0}
+.plan .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.plan .t span{color:var(--mute);font-weight:400;font-size:13px;white-space:nowrap}
+.rl{display:flex;justify-content:space-between;gap:8px;font-size:14.5px;padding:3px 0}
+.rl b{color:var(--acc);white-space:nowrap}
+.ms{font-size:13px;color:var(--mute);margin:0 0 6px}
+.meta{font-size:13px;color:var(--mute)}
+.meta a,.card a{color:inherit}
+.set{display:grid;gap:4px}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);min-height:56px}
+.tog input{width:26px;height:26px;accent-color:var(--acc)}
+.tog>.seg,.tog>select,.tog>input{flex:none}
+.tog .seg button{padding:10px 13px}
+.btn{font:inherit;font-size:15px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 16px;min-height:44px;cursor:pointer;flex:none}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.tog[hidden]{display:none}
+.tog small{display:block;color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:no-preference){#res .card{animation:in .18s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}}}
+@media(max-width:380px){.bar h1{font-size:15px}nav a{padding:10px 8px}.big b{font-size:44px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><h1>信用卡優惠助手</h1>
+<nav><a href="#" id="t-q">查詢</a><a href="#cards" id="t-cards">我的卡片</a><a href="#setup" id="t-setup">設定</a></nav></div></header>
+<main>
+<section id="v-q">
+  <label class="f" for="name">店名</label>
+  <input type="text" id="name" placeholder="例如：貳樓、海底撈、蝦皮" autocomplete="off" enterkeyhint="done">
+  <div class="row">
+    <div><label class="f" for="amt">金額（元）</label><input type="number" id="amt" inputmode="numeric" min="0" placeholder="1000"></div>
+    <div><label class="f">日子</label><div class="seg" id="day"><button type="button" data-v="0">平日</button><button type="button" data-v="1">假日</button></div></div>
+  </div>
+  <label class="f">付款方式</label>
+  <div class="chips" id="pay"></div>
+  <div class="catline"><span id="catlab">消費類型：自動判斷</span><button type="button" id="catbtn" aria-expanded="false">改類型</button></div>
+  <div class="chips" id="cat" hidden></div>
+  <div id="res"></div>
+</section>
+
+<section id="v-cards" hidden></section>
+
+<section id="v-setup" hidden>
+  <h2>我的狀況</h2>
+  <p class="meta">回饋率照你的實際狀況算。只存在這台裝置。</p>
+  <div class="set">
+    <div class="tog"><div>國泰 CUBE 等級<small>L2：CUBE App 繳卡費或本行帳戶自動扣繳；L3：財富管理貴賓</small></div>
+      <div class="seg" id="lv"><button type="button" data-v="1">L1</button><button type="button" data-v="2">L2</button><button type="button" data-v="3">L3</button></div></div>
+    <label class="tog" for="auto"><div>台新已設定自動扣繳<small>用台新／Richart 帳戶扣台新卡費。沒設定所有方案只有 1.3%</small></div><input type="checkbox" id="auto"></label>
+    <div class="tog"><div>生日月份<small>CUBE「慶生月」只在生日當月可用</small></div>
+      <select id="bm" style="width:auto"><option value="0">不設定</option></select></div>
+    <label class="tog" for="jcb"><div>我的 CUBE 是 JCB 卡<small>JCB冬日遊 方案限 JCB 卡</small></div><input type="checkbox" id="jcb"></label>
+    <label class="tog" for="kids"><div>已解鎖 CUBE 童樂匯<small>本人與未成年子女都有國泰帳戶</small></div><input type="checkbox" id="kids"></label>
+    <label class="tog" for="fixed"><div>CUBE 已切「固定回饋」<small>切了之後到期前不能換其他方案</small></div><input type="checkbox" id="fixed"></label>
+    <div class="tog"><div>以這天計算<small>空白＝今天。可預覽下期方案</small></div><input type="date" id="dt" style="width:auto"></div>
+  </div>
+  <h2>App</h2>
+  <div class="set">
+    <div class="tog"><div>優惠資料<small id="datainfo"></small></div><button type="button" class="btn" id="refresh">檢查更新</button></div>
+    <div class="tog" id="row-pwa" hidden><div>裝到這支手機<small>裝好後從主畫面開，離線也能查</small></div><button type="button" class="btn acc" id="inst-pwa">安裝</button></div>
+    <div class="tog" id="row-ios" hidden><div>裝到 iPhone 主畫面<small>用 Safari 開這頁 › 分享 › 加入主畫面</small></div></div>
+    <div class="tog" id="row-desk" hidden><div>裝成電腦 App<small>獨立視窗，從開始選單開啟</small></div><button type="button" class="btn acc" id="inst-desk">安裝</button></div>
+    <p class="meta" id="appurl"></p>
+  </div>
+</section>
+</main>
+<script src="data.js"></script>
+<script>
+{
+const D = window.CARD_DATA;
+const CATS = [["auto","自動判斷"],["food","餐廳"],["drink","手搖／咖啡"],["fastfood","速食"],["delivery","外送"],["dept","百貨商場"],["cvs","超商"],["market","超市量販"],["online","網購"],["digital","數位訂閱／AI"],["transport","交通叫車"],["fuel","加油充電停車"],["drug","藥妝"],["travel","機票訂房"],["overseas","海外消費"],["home","家居"],["fashion","服飾運動"],["fun","娛樂購票"],["fitness","健身"],["insurance","保費"],["other","其他"]];
+const CATN = Object.fromEntries(CATS);
+const PAYS = [["card","實體卡"],["intl","Apple／Google Pay"],["linepay","LINE Pay"],["tspay","台新Pay"],["pxpay","全支付"],["other","其他 Pay"]];
+const PAYN = Object.fromEntries(PAYS);
+
+/* 不在任何指定通路名單裡、但類型很明確的連鎖店 */
+const KNOWN = {
+  food:["鼎泰豐","瓦城","大心","王品","西堤","陶板屋","原燒","夏慕尼","藝奇","石二鍋","饗食天堂","饗泰多","欣葉","添好運","點點心","一蘭","一風堂","涓豆腐","八方雲集","四海遊龍","藏壽司","定食8","大戶屋","薩莉亞","春水堂","呷哺呷哺","這一鍋","老乾杯","築間","馬辣","肉多多","青花驕","胡同","莫凡彼","樂雅樂","金色三麥","晶宴","漢來海港","極炙","Toasteria","聚北海道","橘色涮涮屋","彌生軒","豆府","乾杯","燒肉Like","銀座杏子","杏子豬排","勝博殿","蘭丸","三商巧福","鬍鬚張","金峰","梁社漢","福勝亭","爭鮮","錢都","牛角","秀蘭小館","度小月","阜杭豆漿","上引水產","饗饗","海底撈","詹記","貳樓","屋馬","茶六","雞湯大叔","鼎王","無老鍋","老四川","壽司郎","必勝客","達美樂","拿坡里","Pizza Hut","Domino"],
+  drink:["星巴克","Starbucks","路易莎","Louisa","cama","85度C","清心福全","可不可","迷客夏","CoCo都可","麻古","茶湯會","鮮茶道","大苑子","五十嵐","50嵐","得正","五桐號","龜記","珍煮丹","老賴茶棧","萬波","烏弄","再睡5分鐘","COMEBUY","日出茶太","黑沃","伯朗咖啡","丹堤","怡客","Mister Donut","多那之","Krispy Kreme"],
+  fastfood:["麥當勞","McDonald","肯德基","KFC","摩斯","MOS","漢堡王","Burger King","頂呱呱","Subway","胖老爹","丹丹漢堡","拉亞漢堡","麥味登","弘爺漢堡","Q Burger"],
+  delivery:["Uber Eats","foodpanda","熊貓"],
+  market:["全聯","大全聯","家樂福","Carrefour","好市多","Costco","愛買","美廉社","頂好","Jasons","city'super","楓康","大買家","萬家福","LOPIA","唐吉訶德"],
+  cvs:["7-11","7-ELEVEN","統一超商","全家","FamilyMart","萊爾富","OK超商","OK mart"],
+  dept:["新光三越","SOGO","遠東百貨","微風","台北101","京站","夢時代","漢神","大葉高島屋","LaLaport","華泰名品城","Global Mall","環球購物中心","統一時代","誠品生活"],
+  drug:["寶雅","康是美","屈臣氏","大樹藥局","杏一","丁丁藥局","日藥本舖","松本清","札幌藥妝"],
+  online:["蝦皮","momo","PChome","酷澎","Coupang","淘寶","天貓","Yahoo購物","博客來","Amazon","樂天市場","SHEIN","Pinkoi"],
+  digital:["Netflix","Disney+","Spotify","YouTube","ChatGPT","OpenAI","Claude","Gemini","Notion","Canva","Steam","PlayStation","Nintendo","KKBOX","Apple Music","iCloud"],
+  transport:["Uber","台灣大車隊","高鐵","台鐵","臺鐵","Yoxi","LINE GO","iRent","Bolt"],
+  fuel:["中油","台塑石油","全國加油","台亞","福懋","嘟嘟房","車麻吉","U-POWER","特斯拉超充"],
+  travel:["Agoda","Booking.com","Klook","KKday","Trip.com","Airbnb","Hotels.com","Expedia","雄獅","可樂旅遊","東南旅遊","長榮航空","中華航空","星宇航空","台灣虎航"],
+  home:["IKEA","宜得利","NITORI","特力屋","HOLA","無印良品","MUJI","大創","DAISO","3COINS"],
+  fashion:["UNIQLO","GU","ZARA","H&M","NET","lululemon","Nike","Adidas","PUMA","New Balance","ABC-MART"],
+  fun:["威秀","秀泰影城","國賓影城","錢櫃","好樂迪","星聚點","拓元","KKTIX","FunNow"],
+  fitness:["World Gym","健身工廠","Anytime Fitness","Curves"],
+  other:["燦坤","全國電子","Apple Store","小米","神腦"]
+};
+/* 店名關鍵字（依序判斷，越前面越優先） */
+const KW = [
+  ["travel",["飯店","酒店","旅館","民宿","大飯店","旅行社","航空","Hotel","Resort","Inn"]],
+  ["fuel",["加油","充電","停車"]],
+  ["drug",["藥局","藥妝","藥房"]],
+  ["cvs",["超商","便利商店"]],
+  ["market",["超市","量販","市集"]],
+  ["dept",["百貨","購物中心","Outlet","Mall","商場"]],
+  ["fitness",["健身","瑜珈","瑜伽","皮拉提斯","Gym","Fitness"]],
+  ["fun",["KTV","影城","電影院","遊樂園","樂園"]],
+  ["food",["茶餐廳","餐廳","餐館","小館","食堂","料理","廚房","Kitchen","Bistro","Restaurant","牛排","Steak","火鍋","鍋物","麻辣","涮涮","燒肉","烤肉","燒烤","串燒","燒鳥","居酒屋","餐酒","酒館","酒吧","Bar","壽司","拉麵","麵","飯","丼","便當","小吃","早午餐","早餐","Brunch","披薩","Pizza","義大利","義式","法式","泰式","韓式","日式","港式","川菜","台菜","熱炒","海鮮","滷味","鹽酥雞","炸雞","雞排","水餃","餃子","湯包","小籠","粥","牛肉","鴨","鵝","鐵板","定食","食堂","Diner","Grill","Eatery","Trattoria","Osteria"]],
+  ["drink",["咖啡","Coffee","Cafe","Café","茶飲","奶茶","手搖","果汁","飲料","Tea","豆花","甜點","烘焙","麵包","Bakery","蛋糕"]],
+  ["online",["購物網","網購","商城"]],
+  ["home",["家居","傢俱","家具","寢具"]],
+  ["fashion",["服飾","鞋","運動用品"]]
+];
+
+const isAscii = s => /^[\x00-\x7f]+$/.test(s);
+const norm = s => s.toLowerCase().replace(/[\s\-_.·・'’!！]/g, "");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function contains(input, key){
+  if (isAscii(key)) {
+    const pat = key.trim().split(/\s+/).map(w => reEsc(w.toLowerCase())).join("[\\s\\-_.]*");
+    return new RegExp("(^|[^a-z0-9])" + pat + "($|[^a-z0-9])").test(input.toLowerCase());
+  }
+  return norm(input).includes(norm(key));
+}
+/* 找出店名命中的關鍵字（正規化後）：先找「店名包含關鍵字」，沒有再找「關鍵字包含店名」 */
+function hitKeys(input, keys){
+  const n = norm(input);
+  if (n.length < 2) return new Set();
+  let full = keys.filter(k => contains(input, k));
+  full = full.filter(k => !full.some(K => K !== k && norm(K).length > norm(k).length && norm(K).includes(norm(k))));
+  if (full.length) return new Set(full.map(norm));
+  const minLen = isAscii(input) ? 3 : 2;
+  if (n.length < minLen) return new Set();
+  return new Set(keys.filter(k => norm(k).includes(n)).map(norm));
+}
+
+const S_KEY = "ccHelper.settings.v1";
+const S = Object.assign({lv:2, auto:true, bm:0, jcb:false, kids:false, fixed:false, dt:"", pay:"card"}, (() => { try { return JSON.parse(localStorage.getItem(S_KEY)) || {}; } catch(e){ return {}; } })());
+const save = () => { try { localStorage.setItem(S_KEY, JSON.stringify(S)); } catch(e){} };
+
+function today(){
+  if (S.dt) return S.dt;
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+const fmtD = s => s.replace(/-0?/g, "/");
+const live = p => p.from <= today() && today() <= p.to;
+const reqOK = p => !p.req || (p.req === "bday" && +S.bm === +today().slice(5,7)) || (p.req === "jcb" && S.jcb) || (p.req === "kids" && S.kids);
+const lvRate = (card, r) => card.rateBy === "level" ? r[S.lv - 1] : r[S.auto ? 1 : 0];
+const maxRate = r => Math.max(...r);
+const pts = (card, amt, rate) => { const v = amt * rate / 100; return card.round === "floor" ? Math.floor(v + 1e-9) : Math.round(v); };
+
+const ALLKEYS = [...new Set(D.cards.flatMap(c => c.plans.flatMap(p => p.rules.flatMap(r => r.m || [])).concat(Object.values(KNOWN).flat())))];
+
+const st = {name:"", amt:"", cat:"auto", hol: [0,6].includes(new Date().getDay()) ? 1 : 0};
+
+function classify(name){
+  if (!name.trim()) return {cat:null, src:""};
+  const hits = hitKeys(name, ALLKEYS);
+  if (hits.size){
+    for (const [cat, list] of Object.entries(KNOWN)) if (list.some(k => hits.has(norm(k)))) return {cat, src:"known", hits};
+    const tally = {};
+    for (const c of D.cards) for (const p of c.plans) for (const r of p.rules) if (r.cat && (r.m||[]).some(k => hits.has(norm(k)))) tally[r.cat] = (tally[r.cat]||0) + 1;
+    const best = Object.entries(tally).sort((a,b) => b[1]-a[1])[0];
+    if (best) return {cat:best[0], src:"list", hits};
+  }
+  for (const [cat, kws] of KW) if (kws.some(k => contains(name, k))) return {cat, src:"kw", hits: hits || new Set()};
+  return {cat:null, src:"none", hits: hits || new Set()};
+}
+
+function evalCard(card, ctx){
+  const out = [];
+  const exGen = (card.generalX||[]).includes(ctx.cat) || (card.generalXm||[]).some(k => ctx.hits.has(norm(k)) || contains(ctx.name, k));
+  if (card.id === "cube" && S.fixed){
+    const f = card.fixed, ok = f.from <= today() && today() <= f.to;
+    const rate = !ok ? card.general : exGen ? 0 : ctx.cat === "insurance" ? 0.3 : ctx.cat === "overseas" ? f.overseas : f.general;
+    out.push({card, plan:{name:"固定回饋", noSwitch:true, to:f.to, note:f.note}, rule:{label: ctx.cat === "overseas" ? "海外實體消費" : "一般消費"}, rate, max:rate});
+    return out;
+  }
+  for (const p of card.plans){
+    if (!live(p) || !reqOK(p)) continue;
+    for (const r of p.rules){
+      const pay = r.pay || p.pay || card.pay;
+      if (!pay.includes(ctx.pay)) continue;
+      if (r.hol && !ctx.hol) continue;
+      if (r.x && r.x.includes(ctx.cat)) continue;
+      if (r.xm && r.xm.some(k => ctx.hits.has(norm(k)) || contains(ctx.name, k))) continue;
+      const byName = (r.m||[]).some(k => ctx.hits.has(norm(k)));
+      const byCat = r.c && r.c.includes(ctx.cat);
+      if (!(byName || byCat || r.any)) continue;
+      out.push({card, plan:p, rule:r, rate:lvRate(card, r.r), max:maxRate(r.r), byName});
+    }
+  }
+  out.push({card, plan:{name:"一般消費", general:true, noSwitch:true}, rule:{label: exGen ? "此類消費不回饋" : "一般消費"}, rate: exGen ? 0 : card.general, max: exGen ? 0 : card.general});
+  return out.sort((a,b) => b.rate - a.rate || b.max - a.max || (b.plan.to||"9").localeCompare(a.plan.to||"9") || (b.byName?1:0) - (a.byName?1:0));
+}
+
+/* 同名方案若下期接著續辦，算到最後一期的結束日 */
+function chainEnd(c, p){
+  let end = p.to;
+  for (;;){
+    const d = new Date(end + "T00:00:00"); d.setDate(d.getDate() + 1);
+    const nx = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+    const q = c.plans.find(x => x.name === p.name && x.from === nx);
+    if (!q) return end; end = q.to;
+  }
+}
+function conds(o, amt){
+  const c = o.card, p = o.plan, r = o.rule, L = [];
+  if (p.general) return L;
+  if (c.rateBy === "level" && o.max > o.rate) L.push(["", `你是 Level ${S.lv}：${o.rate}%（Level 3 才有 ${o.max}%）`]);
+  else if (c.rateBy === "level" && r.r && r.r[0] !== r.r[2]) L.push(["ok", `你的 Level ${S.lv} 適用 ${o.rate}%`]);
+  if (c.rateBy === "autopay" && r.r && r.r[0] !== r.r[1]) L.push(S.auto ? ["ok", "需維持台新帳戶自動扣繳卡費（你已設定）"] : ["", `沒設自動扣繳只有 ${o.rate}%，設定後 ${o.max}%`]);
+  if (r.pay && r.pay.length === 1) L.push(["", `限用 ${PAYN[r.pay[0]]} 付款`]);
+  if (p.to){
+    const end = chainEnd(c, p), days = (new Date(end) - new Date(today())) / 864e5;
+    L.push([days <= 31 ? "" : "ok", `活動到 ${fmtD(end)}${days <= 31 ? `（剩 ${Math.max(0, Math.round(days))} 天，之後未公告）` : end !== p.to ? "（下期名單可能不同，見我的卡片）" : ""}`]);
+  }
+  if (r.note) L.push(["", r.note]);
+  if (p.note) L.push(["", p.note]);
+  if (p.tip && ["food","drink","fastfood"].includes(o.ctxCat)) L.push(["", p.tip]);
+  if (!p.noSwitch) L.push(["", c.id === "cube" ? "每月指定消費上限：信用額度＋50 萬（2027/3 起＋20 萬）" : "每期加碼上限：永久額度＋30 萬"]);
+  if (!p.noSwitch) L.push(["", "每天只能切 1 次，當天全部消費都算這個方案"]);
+  return L;
+}
+
+const card0 = D.cards.find(c => c.id === "cube"), card1 = D.cards.find(c => c.id === "ts");
+
+function render(){
+  const res = document.getElementById("res");
+  const amt = Math.max(0, +st.amt || 0);
+  const name = st.name.trim();
+  const cls = classify(name);
+  const cat = st.cat !== "auto" ? st.cat : cls.cat;
+  document.querySelectorAll("#cat button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === st.cat)));
+  const catBox = document.getElementById("cat"), ask = !!name && !cat;
+  catBox.classList.toggle("ask", ask);
+  catBox.hidden = !(ask || st.open);
+  document.querySelector(".catline").classList.toggle("ask", ask);
+  document.getElementById("catbtn").hidden = ask;
+  document.getElementById("catbtn").textContent = st.open ? "收起" : "改類型";
+  document.getElementById("catlab").textContent = ask ? `判斷不出「${name}」是什麼店，請點類型：` :
+    !cat ? "消費類型：自動判斷" : `消費類型：${CATN[cat]}${st.cat === "auto" ? "（自動）" : ""}`;
+  if (!name && st.cat === "auto"){ res.innerHTML = `<div class="empty">輸入店名就會跳出結論；也可以按「改類型」直接選。</div>`; return; }
+  if (!cat){ res.innerHTML = ""; return; }
+  const ctx = {name, cat, pay:S.pay, hol:st.hol, hits: cls.hits || new Set()};
+  const all = [...evalCard(card0, ctx), ...evalCard(card1, ctx)].map(o => (o.ctxCat = cat, o));
+  const bestOf = c => all.filter(o => o.card === c)[0];
+  const b0 = bestOf(card0), b1 = bestOf(card1);
+  const [win, sec] = (b1.rate > b0.rate || (b1.rate === b0.rate && b1.max > b0.max)) ? [b1, b0] : [b0, b1];
+  const P = o => amt ? `約 ${pts(o.card, amt, o.rate).toLocaleString()} 點` : "輸入金額看點數";
+  const why = st.cat !== "auto" ? `你選的類型：${CATN[cat]}` :
+    cls.src === "kw" ? `依店名判斷為「${CATN[cat]}」` :
+    `判斷為「${CATN[cat]}」${win.byName ? "，在指定通路名單內" : ""}`;
+  const L = conds(win, amt);
+  let html = `<div class="card win">
+    <div class="k">${esc(why)}</div>
+    <div class="who">刷 ${esc(win.card.title || win.card.name)}</div>
+    <div>${win.plan.general ? `<span class="step">不用切換</span>` : win.plan.noSwitch ? `<span class="step">不用切換</span>` : `<span class="step">先切「${esc(win.plan.name)}」</span>`} <span class="k">　${esc(win.rule.label)}</span></div>
+    <div class="big"><b>${win.rate}%</b><span>${P(win)}</span></div>
+    <div class="k">${esc(win.card.unit)}，1 點約 1 元</div>
+    ${L.length ? `<ul class="cond">${L.map(([c,t]) => `<li class="${c}">${esc(t)}</li>`).join("")}</ul>` : ""}
+  </div>`;
+  const dpts = amt ? pts(win.card, amt, win.rate) - pts(sec.card, amt, sec.rate) : null;
+  html += `<div class="card second">
+    <div><div class="k">次選</div><div><b>${esc(sec.card.short)}</b> ${sec.plan.general ? "一般消費" : sec.plan.noSwitch ? esc(sec.plan.name) : `切「${esc(sec.plan.name)}」`}</div></div>
+    <div class="r">${sec.rate}%</div>
+    <div class="diff">${win.rate === sec.rate ? "一樣" : amt ? `少 ${dpts.toLocaleString()} 點` : `少 ${(Math.round((win.rate - sec.rate)*10)/10)}%`}</div>
+  </div>`;
+  const hints = [];
+  const stale = Math.floor((new Date() - new Date(D.updated + "T00:00:00")) / 864e5);
+  if (stale > 40) hints.push(`優惠資料已 ${stale} 天沒更新，結果可能過時。到「設定」按檢查更新。`);
+  for (const c of [card1, card0]){
+    const up = all.filter(o => o.card === c && o.rule.r && o.max > o.rate && o.max > win.rate).sort((a,b) => b.max - a.max)[0];
+    if (!up) continue;
+    const pt = r => amt ? `（約 ${pts(c, amt, r).toLocaleString()} 點）` : "";
+    if (c.rateBy === "autopay") hints.push(`台新設定自動扣繳後，「${up.plan.name}」可到 ${up.max}%${pt(up.max)}。`);
+    else {
+      const steps = [2, 3].filter(l => l > S.lv && up.rule.r[l-1] > win.rate).map(l => `Level ${l} ${up.rule.r[l-1]}%${pt(up.rule.r[l-1])}`);
+      if (steps.length) hints.push(`CUBE「${up.plan.name}」升等後：${steps.join("、")}。`);
+    }
+  }
+  {
+    let alt = null;
+    for (const [pv] of PAYS) if (pv !== S.pay && pv !== "other"){
+      const o = [...evalCard(card0, {...ctx, pay:pv}), ...evalCard(card1, {...ctx, pay:pv})].sort((a,b) => b.rate - a.rate)[0];
+      if (o.rate > win.rate && (!alt || o.rate > alt.rate)) alt = {...o, pv};
+    }
+    if (alt) hints.push(`改用 ${PAYN[alt.pv]} 付款${["card","intl"].includes(alt.pv) ? "" : "（店家要收）"}：${alt.card.short}「${alt.plan.name}」${alt.rate}%${amt ? `，約 ${pts(alt.card, amt, alt.rate).toLocaleString()} 點` : ""}。`);
+  }
+  if (!st.hol && card1.plans.some(p => p.id === "holiday" && live(p)) && win.rate < (S.auto ? 2 : 1.3) && cat !== "cvs") hints.push(`如果是假日，台新「假日刷」不限通路 ${S.auto ? 2 : 1.3}%。`);
+  if (hints.length) html += hints.map(h => `<div class="hint">${esc(h)}</div>`).join("");
+  html += `<details><summary>看全部方案比較</summary><table><tbody>${all.filter(o => !(o.plan.general && o.rate === 0 && all.some(x => x.card === o.card && x !== o))).map(o => `<tr><td>${esc(o.card.short)}</td><td>${esc(o.plan.name)}<br><span class="k">${esc(o.rule.label)}</span></td><td class="n">${o.rate}%</td><td class="n">${amt ? pts(o.card, amt, o.rate).toLocaleString() : ""}</td></tr>`).join("")}</tbody></table></details>`;
+  html += `<p class="meta">資料日期 ${esc(fmtD(D.updated))}・以銀行官網為準（來源在「我的卡片」）</p>`;
+  res.innerHTML = html;
+}
+
+function renderCards(){
+  const v = document.getElementById("v-cards");
+  const planHtml = (c, p) => `<div class="plan"><div class="t">${esc(p.name)}<span>${esc(fmtD(p.from))}–${esc(fmtD(p.to))}</span></div>
+    ${p.note ? `<p class="ms">${esc(p.note)}</p>` : ""}
+    ${p.rules.map(r => `<div class="rl"><span>${esc(r.label)}${r.hol ? "（限假日）" : ""}</span><b>${lvRate(c, r.r)}%${maxRate(r.r) > lvRate(c, r.r) ? ` <span class="k">／最高 ${maxRate(r.r)}%</span>` : ""}</b></div>${(r.m||[]).length ? `<details><summary>${r.m.length} 個指定通路</summary><p class="ms">${esc(r.m.join("、"))}</p></details>` : ""}`).join("")}
+    ${p.req ? `<p class="ms">${p.req === "bday" ? "限生日當月" : p.req === "jcb" ? "限 JCB 卡" : "需解鎖"}${reqOK(p) ? "（你符合）" : "（你目前不符合，到設定改）"}</p>` : ""}</div>`;
+  v.innerHTML = `<p class="meta">資料日期 ${esc(fmtD(D.updated))}・每月更新一次・${esc(D.checkedBy)}</p>` +
+    D.cards.map(c => {
+      const now = c.plans.filter(live), next = c.plans.filter(p => p.from > today());
+      return `<h2>${esc(c.name)}</h2><div class="card">
+      <p class="ms">${esc(c.switchHow)}</p>
+      <ul class="cond">${c.levelNote.map(t => `<li>${esc(t)}</li>`).join("")}<li>${esc(c.payNote)}</li><li>一般消費 ${c.general}%</li>
+      ${c.fixed ? `<li>固定回饋方案：${esc(c.fixed.note)}（${esc(fmtD(c.fixed.from))}–${esc(fmtD(c.fixed.to))}）</li>` : ""}</ul>
+      <h3>目前方案</h3>${now.map(p => planHtml(c, p)).join("")}
+      ${next.length ? `<details><summary>下期方案（${next.length}）</summary>${next.map(p => planHtml(c, p)).join("")}</details>` : ""}
+      <h3>官方來源</h3><ul class="cond">${D.sources.filter(s => s.card === c.id).map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join("")}</ul></div>`;
+    }).join("") +
+    `<h2>即將變動</h2><div class="card"><ul class="cond">${D.upcoming.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
+     <h2>更新紀錄</h2><div class="card">${D.changelog.map(g => `<h3>${esc(fmtD(g.date))}</h3><ul class="cond">${g.items.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`).join("")}</div>`;
+}
+
+/* 建立控制項 */
+document.getElementById("pay").innerHTML = PAYS.map(([v,t]) => `<button type="button" data-v="${v}">${t}</button>`).join("");
+document.getElementById("cat").innerHTML = CATS.map(([v,t]) => `<button type="button" data-v="${v}">${t}</button>`).join("");
+document.getElementById("bm").innerHTML += Array.from({length:12}, (_,i) => `<option value="${i+1}">${i+1} 月</option>`).join("");
+const press = (box, val) => document.querySelectorAll(`#${box} button`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(val))));
+function syncInputs(){
+  press("pay", S.pay); press("day", st.hol); press("lv", S.lv);
+  document.getElementById("auto").checked = S.auto; document.getElementById("jcb").checked = S.jcb;
+  document.getElementById("kids").checked = S.kids; document.getElementById("fixed").checked = S.fixed;
+  document.getElementById("bm").value = String(S.bm); document.getElementById("dt").value = S.dt;
+}
+document.getElementById("name").addEventListener("input", e => { st.name = e.target.value; st.cat = "auto"; render(); });
+document.getElementById("amt").addEventListener("input", e => { st.amt = e.target.value; render(); });
+document.getElementById("pay").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.pay = b.dataset.v; save(); syncInputs(); render(); });
+document.getElementById("cat").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; st.cat = b.dataset.v; st.open = false; render(); });
+document.getElementById("catbtn").addEventListener("click", () => { st.open = !st.open; render(); });
+document.getElementById("day").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; st.hol = +b.dataset.v; syncInputs(); render(); });
+document.getElementById("lv").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.lv = +b.dataset.v; save(); syncInputs(); render(); renderCards(); });
+for (const id of ["auto","jcb","kids","fixed"]) document.getElementById(id).addEventListener("change", e => { S[id] = e.target.checked; save(); render(); renderCards(); });
+document.getElementById("bm").addEventListener("change", e => { S.bm = +e.target.value; save(); render(); renderCards(); });
+document.getElementById("dt").addEventListener("change", e => { S.dt = e.target.value; save(); render(); renderCards(); });
+
+function route(){
+  const h = location.hash.slice(1);
+  const v = h === "cards" ? "cards" : h === "setup" ? "setup" : "q";
+  for (const k of ["q","cards","setup"]){
+    document.getElementById("v-" + k).hidden = k !== v;
+    const t = document.getElementById("t-" + k); if (k === v) t.setAttribute("aria-current","page"); else t.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("hashchange", route);
+/* App：資料新舊、手機安裝（PWA）、電腦安裝（Claude 桌面版） */
+const PWA_URL = "https://descrol51012.github.io/cc-helper/";
+const ageDays = Math.floor((new Date() - new Date(D.updated + "T00:00:00")) / 864e5);
+document.getElementById("datainfo").textContent = `資料日期 ${fmtD(D.updated)}（${ageDays <= 0 ? "今天" : ageDays + " 天前"}）・每月 1 日自動更新`;
+document.getElementById("refresh").addEventListener("click", async () => {
+  try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch(e){}
+  location.reload();
+});
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const onPages = location.hostname.endsWith("github.io") || location.hostname === "localhost";
+if (onPages && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (!onPages) document.getElementById("appurl").innerHTML = `手機 App 網址：<a href="${PWA_URL}" target="_blank" rel="noopener">${PWA_URL}</a>（用手機開，再加入主畫面）`;
+if (onPages && !standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) document.getElementById("row-ios").hidden = false;
+let deferred = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; document.getElementById("row-pwa").hidden = false; });
+document.getElementById("inst-pwa").addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch(e){} deferred = null; document.getElementById("row-pwa").hidden = true; });
+(async () => {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const desk = await window.claude.use("desktop");
+    if (!desk || !desk.install) return;
+    const state = await desk.install.state();
+    const row = document.getElementById("row-desk"), b = document.getElementById("inst-desk");
+    if (state === "available"){ row.hidden = false; b.onclick = () => desk.install.request().catch(() => {}); }
+    else if (state === "installed" && desk.install.open){ row.hidden = false; b.textContent = "開啟"; row.querySelector("div").firstChild.textContent = "電腦 App 已安裝"; b.onclick = () => desk.install.open(); }
+  } catch(e){}
+})();
+window.CC = {S, st, render, evalCard, classify};
+syncInputs(); route(); render(); renderCards();
+}
+</script>
+</body>
+</html>

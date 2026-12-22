@@ -153,19 +153,33 @@ const KNOWN = {
   cvs:["7-11","7-ELEVEN","統一超商","全家","FamilyMart","萊爾富","OK超商","OK mart"],
   dept:["新光三越","SOGO","遠東百貨","微風","台北101","京站","夢時代","漢神","大葉高島屋","LaLaport","華泰名品城","Global Mall","環球購物中心","統一時代","誠品生活"],
   drug:["寶雅","康是美","屈臣氏","大樹藥局","杏一","丁丁藥局","日藥本舖","松本清","札幌藥妝"],
-  online:["蝦皮","momo","PChome","酷澎","Coupang","淘寶","天貓","Yahoo購物","博客來","Amazon","樂天市場","SHEIN","Pinkoi"],
-  digital:["Netflix","Disney+","Spotify","YouTube","ChatGPT","OpenAI","Claude","Gemini","Notion","Canva","Steam","PlayStation","Nintendo","KKBOX","Apple Music","iCloud"],
-  transport:["Uber","台灣大車隊","高鐵","台鐵","臺鐵","Yoxi","LINE GO","iRent","Bolt"],
+  online:["蝦皮","momo","PChome","酷澎","Coupang","淘寶","天貓","Yahoo購物","博客來","Amazon","樂天市場","SHEIN","Pinkoi","露天"],
+  digital:["Netflix","Disney+","Spotify","YouTube","ChatGPT","OpenAI","Claude","Gemini","Notion","Canva","Steam","PlayStation","Nintendo","KKBOX","Google One"],
+  transport:["Uber","台灣大車隊","高鐵","台鐵","臺鐵","Yoxi","LINE GO","iRent","Bolt","GoShare","WeMo","YouBike"],
   fuel:["中油","台塑石油","全國加油","台亞","福懋","嘟嘟房","車麻吉","U-POWER","特斯拉超充"],
   travel:["Agoda","Booking.com","Klook","KKday","Trip.com","Airbnb","Hotels.com","Expedia","雄獅","可樂旅遊","東南旅遊","長榮航空","中華航空","星宇航空","台灣虎航"],
-  home:["IKEA","宜得利","NITORI","特力屋","HOLA","無印良品","MUJI","大創","DAISO","3COINS"],
-  fashion:["UNIQLO","GU","ZARA","H&M","NET","lululemon","Nike","Adidas","PUMA","New Balance","ABC-MART"],
+  home:["IKEA","宜得利","NITORI","特力屋","HOLA","無印良品","MUJI","大創","DAISO","3COINS","LOFT"],
+  fashion:["UNIQLO","GU","ZARA","H&M","NET","lululemon","Nike","Adidas","PUMA","New Balance","ABC-MART","迪卡儂","Decathlon"],
   fun:["威秀","秀泰影城","國賓影城","錢櫃","好樂迪","星聚點","拓元","KKTIX","FunNow"],
   fitness:["World Gym","健身工廠","Anytime Fitness","Curves"],
-  other:["燦坤","全國電子","Apple Store","小米","神腦"]
+  other:["燦坤","全國電子","Apple Store","小米","神腦","三麗鷗","SANRIO","寶可夢中心","誠品書店","金石堂","光南"]
 };
+/* 俗名、舊名 → 名單上的名稱。ALIAS_IN：店名裡有就算；ALIAS_EQ：要整個一樣才算 */
+const ALIAS_IN = [
+  ["家樂福","萬家福"],["Carrefour","萬家福"],["五十嵐","50嵐"],["熊貓","foodpanda"],["吳柏毅","Uber Eats"],
+  ["大遠百","遠東百貨"],["遠百","遠東百貨"],["三井outlet","MITSUI OUTLET"],["林口三井","MITSUI OUTLET"],["台中港三井","MITSUI OUTLET"],["台南三井","MITSUI OUTLET"],
+  ["世界健身","World Gym"],["網飛","Netflix"],["優衣庫","UNIQLO"],["宜家家居","IKEA"],["55688","台灣大車隊"],["誠品線上","誠品生活"],
+  ["iCloud","Apple 媒體服務"],["App Store","Apple 媒體服務"],["Apple Music","Apple 媒體服務"],["Apple TV","Apple 媒體服務"],["iTunes","Apple 媒體服務"]
+];
+const ALIAS_EQ = {"小7":"7-11","seven":"7-11","宜家":"IKEA","nb":"New Balance","ubereat":"Uber Eats","漢神":"漢神百貨","三井":"MITSUI OUTLET","樂天":"樂天市場","max":"HBO Max"};
+/* 只打地名時當作海外消費 */
+const CAT_EQ = Object.fromEntries("日本 東京 大阪 京都 沖繩 北海道 韓國 首爾 釜山 泰國 曼谷 香港 新加坡 美國 歐洲 海外 國外".split(" ").map(k => [k, "overseas"]));
+/* 這些短名包在長名裡時是不同的店，只認長名（例：大全聯≠全聯） */
+const DISTINCT = new Set(["uber","全聯","洲際","sogo","tutorabc","loft","三麗鷗","sanrio","寶可夢中心","abcmart","3coins"]);
+
 /* 店名關鍵字（依序判斷，越前面越優先） */
 const KW = [
+  ["insurance",["保費","保險","人壽","產險"]],
   ["travel",["飯店","酒店","旅館","民宿","大飯店","旅行社","航空","Hotel","Resort","Inn"]],
   ["fuel",["加油","充電","停車"]],
   ["drug",["藥局","藥妝","藥房"]],
@@ -178,11 +192,12 @@ const KW = [
   ["drink",["咖啡","Coffee","Cafe","Café","茶飲","奶茶","手搖","果汁","飲料","Tea","豆花","甜點","烘焙","麵包","Bakery","蛋糕"]],
   ["online",["購物網","網購","商城"]],
   ["home",["家居","傢俱","家具","寢具"]],
-  ["fashion",["服飾","鞋","運動用品"]]
+  ["fashion",["服飾","鞋","運動用品"]],
+  ["other",["診所","醫院","牙醫","書店"]]
 ];
 
 const isAscii = s => /^[\x00-\x7f]+$/.test(s);
-const norm = s => s.toLowerCase().replace(/[\s\-_.·・'’!！]/g, "");
+const norm = s => s.toLowerCase().replace(/臺/g, "台").replace(/[\s\-_.·・'’!！]/g, "");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -198,7 +213,7 @@ function hitKeys(input, keys){
   const n = norm(input);
   if (n.length < 2) return new Set();
   let full = keys.filter(k => contains(input, k));
-  full = full.filter(k => !full.some(K => K !== k && norm(K).length > norm(k).length && norm(K).includes(norm(k))));
+  full = full.filter(k => !DISTINCT.has(norm(k)) || !full.some(K => norm(K).length > norm(k).length && norm(K).includes(norm(k))));
   if (full.length) return new Set(full.map(norm));
   const minLen = isAscii(input) ? 3 : 2;
   if (n.length < minLen) return new Set();
@@ -225,8 +240,22 @@ const ALLKEYS = [...new Set(D.cards.flatMap(c => c.plans.flatMap(p => p.rules.fl
 
 const st = {name:"", amt:"", cat:"auto", hol: [0,6].includes(new Date().getDay()) ? 1 : 0};
 
-function classify(name){
-  if (!name.trim()) return {cat:null, src:""};
+/* 百貨、超商、藥局等名單幾乎全包的類型不列入，仍可套用名單 */
+const KWSET = new Map(KW.filter(([cat]) => ["food","drink","fitness","fun","insurance","other"].includes(cat)).flatMap(([cat, kws]) => kws.map(k => [norm(k), cat])));
+function canon(name){
+  const eq = ALIAS_EQ[norm(name)];
+  if (eq) return eq;
+  const a = ALIAS_IN.find(([k]) => contains(name, k));
+  return a ? a[1] : name;
+}
+function classify(raw){
+  if (!raw.trim()) return {cat:null, src:""};
+  const n = norm(raw), eqCat = CAT_EQ[n] || KWSET.get(n);
+  if (eqCat) return {cat:eqCat, src:"kw", hits:new Set(), name:raw};   /* 只打「燒肉」「健身」等通稱，不套用特定店家 */
+  const name = canon(raw);
+  return {...classifyName(name), name};
+}
+function classifyName(name){
   const hits = hitKeys(name, ALLKEYS);
   if (hits.size){
     for (const [cat, list] of Object.entries(KNOWN)) if (list.some(k => hits.has(norm(k)))) return {cat, src:"known", hits};
@@ -314,7 +343,7 @@ function render(){
     !cat ? "消費類型：自動判斷" : `消費類型：${CATN[cat]}${st.cat === "auto" ? "（自動）" : ""}`;
   if (!name && st.cat === "auto"){ res.innerHTML = `<div class="empty">輸入店名就會跳出結論；也可以按「改類型」直接選。</div>`; return; }
   if (!cat){ res.innerHTML = ""; return; }
-  const ctx = {name, cat, pay:S.pay, hol:st.hol, hits: cls.hits || new Set()};
+  const ctx = {name: cls.name || name, cat, pay:S.pay, hol:st.hol, hits: cls.hits || new Set()};
   const all = [...evalCard(card0, ctx), ...evalCard(card1, ctx)].map(o => (o.ctxCat = cat, o));
   const bestOf = c => all.filter(o => o.card === c)[0];
   const b0 = bestOf(card0), b1 = bestOf(card1);

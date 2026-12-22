@@ -3,7 +3,7 @@
    m: 指定通路（店名關鍵字）；c: 整個類型都算；any: 不限通路；x: 排除類型；xm: 排除店名
    pay: 可用付款方式（未寫則用卡片預設）；hol: 限假日；cat: 名單店家的預設類型 */
 window.CARD_DATA = {
-  updated: "2026-12-17",
+  updated: "2026-12-23",
   checkedBy: "Claude（讀取兩家銀行官網）",
   sources: [
     { card: "cube", label: "國泰世華 CUBE 卡權益方案（指定通路）", url: "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list" },
@@ -24,6 +24,14 @@ window.CARD_DATA = {
     "2027/3/1 CUBE 每月指定消費上限由「信用額度＋50 萬」降為「信用額度＋20 萬」"
   ],
   changelog: [
+    { date: "2026-12-23", items: [
+      "已查核兩家銀行官網：回饋率、期間、指定通路無變動；台新 Chill刷 2027 年仍未公告",
+      "更正 12/17 的誤刪：源點＝EVOASIS、華城電能＝EVALUE、Autopass＝車麻吉，CUBE 集精選補回這些名稱",
+      "查詢：家樂福改以新名「萬家福」計算（CUBE 集精選 2%、台新 天天刷 3.3%）",
+      "查詢：修正台灣中油、漢神、熊貓、五十嵐等店名漏算回饋",
+      "查詢：只打「燒肉」「健身」等通稱時，不再套用特定店家的 10%／5%",
+      "查詢：可用俗名（小7、遠百、三井、網飛等）、地名（日本、韓國等）與「保費」查詢；台灣的 LOFT、三麗鷗不再誤判為海外"
+    ] },
     { date: "2026-12-17", items: [
       "CUBE JCB冬日遊：「日本實體消費 3.5%」更正為限日本指定店家（愛電王、BicCamera、DiverCity、Suica 等），並新增日本機場免稅店 4%、日本 IP 專賣店／人氣愛店／餐廳預約平台 5%、Hotels.com／Expedia 專屬網頁 5%，日系美食 8% 補上「山崎」",
       "CUBE 集精選（2026 下半年與 2027 上半年）：充電站移除源點、華城電能；停車移除 Autopass；2026 版全聯限實體門市、不含大全聯",
@@ -50,7 +58,7 @@ window.CARD_DATA = {
       plans: [
         { id: "digi", name: "玩數位", from: "2026-01-01", to: "2026-12-31", rules: [
           { label: "AI 工具", r: [2, 3, 3.3], cat: "digital", m: ["ChatGPT", "OpenAI", "Canva", "Claude", "Cursor", "Duolingo", "Gamma", "Gemini", "Notion", "Perplexity", "Speak"] },
-          { label: "數位／串流", r: [2, 3, 3.3], cat: "digital", m: ["Apple 媒體服務", "Google Play", "Disney+", "Netflix", "Spotify", "YouTube Premium", "Max"] },
+          { label: "數位／串流", r: [2, 3, 3.3], cat: "digital", m: ["Apple 媒體服務", "Google Play", "Disney+", "Netflix", "Spotify", "YouTube Premium", "Max", "HBO Max"] },
           { label: "網購平台", r: [2, 3, 3.3], cat: "online", m: ["蝦皮", "momo", "PChome", "小樹購", "酷澎", "Coupang", "淘寶", "天貓"] }
         ] },
         { id: "digi27", name: "玩數位", from: "2027-01-01", to: "2027-06-30", rules: [
@@ -94,16 +102,16 @@ window.CARD_DATA = {
           { label: "指定旅行社（直營）", r: [2, 3, 3.3], cat: "travel", m: ["雄獅", "可樂旅遊", "東南旅遊", "五福旅遊", "山富", "鳳凰旅行社", "易飛網", "Ezfly", "永利旅行社", "三賀旅行社"] }
         ] },
         { id: "pick", name: "集精選", from: "2026-01-01", to: "2026-12-31", rules: [
-          { label: "充電站", r: [2, 2, 2], cat: "fuel", m: ["U-POWER", "EVOASIS", "EVALUE", "TAIL", "iCharging"] },
-          { label: "停車", r: [2, 2, 2], cat: "fuel", m: ["車麻吉", "uTagGo"] },
+          { label: "充電站", r: [2, 2, 2], cat: "fuel", m: ["U-POWER", "EVOASIS", "源點", "EVALUE", "華城電能", "TAIL", "iCharging"] },
+          { label: "停車", r: [2, 2, 2], cat: "fuel", m: ["車麻吉", "Autopass", "uTagGo"] },
           { label: "量販超市", r: [2, 2, 2], cat: "market", m: ["萬家福", "樂家康", "LOPIA", "全聯"], xm: ["大全聯"], note: "全聯限實體門市，不含大全聯" },
           { label: "台灣中油直營站", r: [2, 2, 2], cat: "fuel", m: ["台灣中油", "中油"] },
           { label: "超商實體門市", r: [2, 2, 2], cat: "cvs", m: ["7-ELEVEN", "7-11", "統一超商", "全家"] },
           { label: "IKEA", r: [2, 2, 2], cat: "home", m: ["IKEA"] }
         ] },
         { id: "pick27", name: "集精選", from: "2027-01-01", to: "2027-06-30", rules: [
-          { label: "充電站", r: [2, 2, 2], cat: "fuel", m: ["U-POWER", "EVOASIS", "EVALUE", "iCharging"] },
-          { label: "停車", r: [2, 2, 2], cat: "fuel", m: ["車麻吉", "uTagGo"] },
+          { label: "充電站", r: [2, 2, 2], cat: "fuel", m: ["U-POWER", "EVOASIS", "源點", "EVALUE", "華城電能", "iCharging"] },
+          { label: "停車", r: [2, 2, 2], cat: "fuel", m: ["車麻吉", "Autopass", "uTagGo"] },
           { label: "超市", r: [2, 2, 2], cat: "market", m: ["LOPIA"] },
           { label: "台灣中油直營站", r: [2, 2, 2], cat: "fuel", m: ["台灣中油", "中油"] },
           { label: "全家實體門市", r: [2, 2, 2], cat: "cvs", m: ["全家"] }
@@ -150,7 +158,7 @@ window.CARD_DATA = {
           rules: [
           { label: "日本必逛／遊日必備 3.5%", r: [3.5, 3.5, 3.5], cat: "overseas", m: ["愛電王", "EDION", "大丸百貨福岡天神", "DiverCity", "BicCamera", "Suica", "PASMO", "ICOCA", "GO Taxi"], note: "限日本當地、面對面交易（MITSUI OUTLET PARK 日本商場也算）；不是日本所有消費都加碼" },
           { label: "日本四大機場指定免稅店 4%", r: [4, 4, 4], cat: "overseas", m: ["Fa-So-La", "JAPAN DUTY FREE", "JAL DUTYFREE", "KIX DUTY FREE", "TRK ARRIVAL", "關西旅日記", "New Chitose Airport Duty Free", "FUKUOKA AIRPORT DUTYFREE"], note: "成田、關西、新千歲、福岡機場指定免稅店" },
-          { label: "日本 IP 專賣店／人氣愛店／餐廳預約 5%", r: [5, 5, 5], cat: "overseas", m: ["寶可夢中心", "Pokémon Center", "SANRIO", "三麗鷗", "KIDDY LAND", "Alpen", "ABC-MART", "Loft", "3COINS", "Tabelog", "TableCheck", "OMAKASE"], note: "限日本當地門市（UNIQLO 日本實體門市也算 5%）；台灣門市不算" },
+          { label: "日本 IP 專賣店／人氣愛店／餐廳預約 5%", r: [5, 5, 5], cat: "overseas", m: ["日本寶可夢中心", "日本三麗鷗", "日本SANRIO", "KIDDY LAND", "Alpen", "日本ABC-MART", "日本Loft", "日本3COINS", "Tabelog", "TableCheck", "OMAKASE"], note: "限日本當地門市（UNIQLO 日本實體門市也算 5%）；台灣門市不算，查詢時店名前加「日本」" },
           { label: "日系美食 8%", r: [8, 8, 8], cat: "food", m: ["橘色涮涮屋", "Extension 1", "雞湯桑", "朝炭", "初魚", "作 天麩羅", "濟安鮨", "侍燒肉", "梵燒肉", "元一天婦羅", "鳥苑", "燒鳥すみか", "山崎", "成蔵"] },
           { label: "日系美食 5%", r: [5, 5, 5], cat: "food", m: ["爭鮮", "錢都", "客美多", "SUKIYA", "すき家", "必勝客"] },
           { label: "日系美食 3.5%", r: [3.5, 3.5, 3.5], cat: "fastfood", m: ["摩斯", "MOS", "壽司郎"] },
@@ -191,7 +199,7 @@ window.CARD_DATA = {
     },
     {
       id: "ts", name: "台新玫瑰卡（Richart 切換刷）", title: "台新玫瑰卡", short: "台新", unit: "台新Point", rateBy: "autopay", round: "floor",
-      general: 0.3, generalX: ["cvs"], generalXm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play"],
+      general: 0.3, generalX: ["cvs"], generalXm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"],
       pay: ["card", "intl", "tspay"],
       switchHow: "Richart Life App › 信用卡 › 轉換權益。每日限換 1 次、23:59 前；當天 0 點起的消費都算新方案。",
       levelNote: ["未設定：所有方案 1.3%", "已用台新帳戶（含 Richart）自動扣繳台新卡費：3.3%～10%", "要在結帳日 3 個工作天前設定，次期帳單結帳後生效"],
@@ -214,8 +222,8 @@ window.CARD_DATA = {
         { id: "pay", name: "Pay著刷", from: "2026-01-01", to: "2027-12-31",
           note: "台新Pay 帳單要出現 TS＊、T- 或「台新電子支付」才算；超商用台新Pay 單筆上限 3,000 元。LINE Pay 領券加碼：先在 Richart Life App 領券、綁台新官方 LINE 個人化服務且已設自動扣繳，LINE Pay 再加 1.5%（合計 3.8%，每月上限 500 點，至 2026/12/31）。",
           rules: [
-          { label: "台新Pay／台新Pay+ 綁定", r: [1.3, 3.8], any: true, pay: ["tspay"], x: ["insurance"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play"] },
-          { label: "LINE Pay／全盈+Pay 綁定", r: [1.3, 2.3], any: true, pay: ["linepay"], x: ["insurance", "overseas"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play"] }
+          { label: "台新Pay／台新Pay+ 綁定", r: [1.3, 3.8], any: true, pay: ["tspay"], x: ["insurance"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"] },
+          { label: "LINE Pay／全盈+Pay 綁定", r: [1.3, 2.3], any: true, pay: ["linepay"], x: ["insurance", "overseas"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"] }
         ] },
         { id: "daily", name: "天天刷", from: "2026-01-01", to: "2027-12-31", rules: [
           { label: "兩大超商（限台新Pay）", r: [1.3, 3.3], cat: "cvs", pay: ["tspay"], m: ["全家", "7-11", "7-ELEVEN", "統一超商"] },
@@ -257,7 +265,7 @@ window.CARD_DATA = {
         { id: "holiday", name: "假日刷", from: "2026-01-01", to: "2027-12-31", pay: ["card", "intl", "tspay", "linepay"],
           note: "限國內例假日／國定假日（依人事行政總處公告，不含颱風假）；超商、繳稅費不算。",
           rules: [
-          { label: "假日不限通路", r: [1.3, 2], any: true, hol: true, x: ["cvs", "overseas"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play"] }
+          { label: "假日不限通路", r: [1.3, 2], any: true, hol: true, x: ["cvs", "overseas"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"] }
         ] },
         { id: "ins", name: "任一方案", from: "2026-01-01", to: "2027-12-31", noSwitch: true,
           note: "保費一次付清 1.3%，不用切換、不看自動扣繳。",

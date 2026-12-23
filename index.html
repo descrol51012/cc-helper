@@ -230,8 +230,8 @@ function today(){
   return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
 }
 const fmtD = s => s.replace(/-0?/g, "/");
-const live = p => p.from <= today() && today() <= p.to;
-const reqOK = p => !p.req || (p.req === "bday" && +S.bm === +today().slice(5,7)) || (p.req === "jcb" && S.jcb) || (p.req === "kids" && S.kids);
+const live = (p, d = today()) => p.from <= d && d <= p.to;
+const reqOK = (p, d = today()) => !p.req || (p.req === "bday" && +S.bm === +d.slice(5,7)) || (p.req === "jcb" && S.jcb) || (p.req === "kids" && S.kids);
 const lvRate = (card, r) => card.rateBy === "level" ? r[S.lv - 1] : r[S.auto ? 1 : 0];
 const maxRate = r => Math.max(...r);
 const pts = (card, amt, rate) => { const v = amt * rate / 100; return card.round === "floor" ? Math.floor(v + 1e-9) : Math.round(v); };
@@ -268,17 +268,18 @@ function classifyName(name){
   return {cat:null, src:"none", hits: hits || new Set()};
 }
 
-function evalCard(card, ctx){
+/* on：以哪一天的方案計算，預設今天 */
+function evalCard(card, ctx, on = today()){
   const out = [];
   const exGen = (card.generalX||[]).includes(ctx.cat) || (card.generalXm||[]).some(k => ctx.hits.has(norm(k)) || contains(ctx.name, k));
   if (card.id === "cube" && S.fixed){
-    const f = card.fixed, ok = f.from <= today() && today() <= f.to;
+    const f = card.fixed, ok = live(f, on);
     const rate = !ok ? card.general : exGen ? 0 : ctx.cat === "insurance" ? 0.3 : ctx.cat === "overseas" ? f.overseas : f.general;
     out.push({card, plan:{name:"固定回饋", noSwitch:true, to:f.to, note:f.note}, rule:{label: ctx.cat === "overseas" ? "海外實體消費" : "一般消費"}, rate, max:rate});
     return out;
   }
   for (const p of card.plans){
-    if (!live(p) || !reqOK(p)) continue;
+    if (!live(p, on) || !reqOK(p, on)) continue;
     for (const r of p.rules){
       const pay = r.pay || p.pay || card.pay;
       if (!pay.includes(ctx.pay)) continue;
@@ -295,14 +296,20 @@ function evalCard(card, ctx){
   return out.sort((a,b) => b.rate - a.rate || b.max - a.max || (b.plan.to||"9").localeCompare(a.plan.to||"9") || (b.byName?1:0) - (a.byName?1:0));
 }
 
-/* 同名方案若下期接著續辦，算到最後一期的結束日 */
-function chainEnd(c, p){
+const isoAdd = (s, n) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const daysTo = d => Math.max(0, Math.round((new Date(d) - new Date(today())) / 864e5));
+/* 這家店的加碼到哪天：同名方案下期續辦且同一家回饋率不變才往後算，否則回報下期的變化 */
+function lastDay(o){
+  const c = o.card, p = o.plan;
+  if (p.req === "bday"){ const t = today(), y = +t.slice(0,4), m = +t.slice(5,7); return {end: isoAdd(`${m === 12 ? y+1 : y}-${String(m % 12 + 1).padStart(2,"0")}-01`, -1), bday:true}; }
   let end = p.to;
   for (;;){
-    const d = new Date(end + "T00:00:00"); d.setDate(d.getDate() + 1);
-    const nx = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
-    const q = c.plans.find(x => x.name === p.name && x.from === nx);
-    if (!q) return end; end = q.to;
+    const from = isoAdd(end, 1), q = c.plans.find(x => x.name === p.name && x.from === from);
+    if (!q) return {end};
+    const hit = evalCard(c, o.ctx, from).find(x => x.plan === q);
+    if (!hit) return {end, from, rate:null};
+    if (hit.rate !== o.rate) return {end, from, rate:hit.rate};
+    end = q.to;
   }
 }
 function conds(o, amt){
@@ -313,8 +320,10 @@ function conds(o, amt){
   if (c.rateBy === "autopay" && r.r && r.r[0] !== r.r[1]) L.push(S.auto ? ["ok", "需維持台新帳戶自動扣繳卡費（你已設定）"] : ["", `沒設自動扣繳只有 ${o.rate}%，設定後 ${o.max}%`]);
   if (r.pay && r.pay.length === 1) L.push(["", `限用 ${PAYN[r.pay[0]]} 付款`]);
   if (p.to){
-    const end = chainEnd(c, p), days = (new Date(end) - new Date(today())) / 864e5;
-    L.push([days <= 31 ? "" : "ok", `活動到 ${fmtD(end)}${days <= 31 ? `（剩 ${Math.max(0, Math.round(days))} 天，之後未公告）` : end !== p.to ? "（下期名單可能不同，見我的卡片）" : ""}`]);
+    const x = lastDay(o), days = daysTo(x.end);
+    const after = x.bday ? "限生日當月" : x.from ? (x.rate === null ? `${fmtD(x.from)} 起這方案的名單沒有這家` : `${fmtD(x.from)} 起這家改為 ${x.rate}%`) : days <= 31 ? "之後未公告" : "";
+    const tail = [days <= 31 ? `剩 ${days} 天` : "", after].filter(Boolean).join("，");
+    L.push([days <= 31 || x.from ? "" : "ok", `活動到 ${fmtD(x.end)}${tail ? `（${tail}）` : ""}`]);
   }
   if (r.note) L.push(["", r.note]);
   if (p.note) L.push(["", p.note]);
@@ -344,7 +353,7 @@ function render(){
   if (!name && st.cat === "auto"){ res.innerHTML = `<div class="empty">輸入店名就會跳出結論；也可以按「改類型」直接選。</div>`; return; }
   if (!cat){ res.innerHTML = ""; return; }
   const ctx = {name: cls.name || name, cat, pay:S.pay, hol:st.hol, hits: cls.hits || new Set()};
-  const all = [...evalCard(card0, ctx), ...evalCard(card1, ctx)].map(o => (o.ctxCat = cat, o));
+  const all = [...evalCard(card0, ctx), ...evalCard(card1, ctx)].map(o => (o.ctxCat = cat, o.ctx = ctx, o));
   const bestOf = c => all.filter(o => o.card === c)[0];
   const b0 = bestOf(card0), b1 = bestOf(card1);
   const [win, sec] = (b1.rate > b0.rate || (b1.rate === b0.rate && b1.max > b0.max)) ? [b1, b0] : [b0, b1];
@@ -388,6 +397,16 @@ function render(){
     }
     if (alt) hints.push(`改用 ${PAYN[alt.pv]} 付款${["card","intl"].includes(alt.pv) ? "" : "（店家要收）"}：${alt.card.short}「${alt.plan.name}」${alt.rate}%${amt ? `，約 ${pts(alt.card, amt, alt.rate).toLocaleString()} 點` : ""}。`);
   }
+  {
+    /* 一個月內換新方案時，同一家店會變高或變低 */
+    const from = D.cards.flatMap(c => c.plans.map(p => p.from)).filter(d => d > today() && daysTo(d) <= 31).sort()[0];
+    if (from){
+      const nx = [...evalCard(card0, ctx, from), ...evalCard(card1, ctx, from)].sort((a,b) => b.rate - a.rate)[0];
+      const p = nx.plan.general ? "一般消費" : `「${nx.plan.name}」`, n = amt ? `，約 ${pts(nx.card, amt, nx.rate).toLocaleString()} 點` : "";
+      if (nx.rate > win.rate) hints.push(`${fmtD(from)} 起更划算：${nx.card.short}${p}${nx.rate}%${n}。不急的話可以等。`);
+      else if (nx.rate < win.rate) hints.push(`${fmtD(from)} 起這樣刷最高剩 ${nx.rate}%（${nx.card.short}${p}），要買趁 ${fmtD(isoAdd(from, -1))} 前。`);
+    }
+  }
   if (!st.hol && card1.plans.some(p => p.id === "holiday" && live(p)) && win.rate < (S.auto ? 2 : 1.3) && cat !== "cvs") hints.push(`如果是假日，台新「假日刷」不限通路 ${S.auto ? 2 : 1.3}%。`);
   if (hints.length) html += hints.map(h => `<div class="hint">${esc(h)}</div>`).join("");
   html += `<details><summary>看全部方案比較</summary><table><tbody>${all.filter(o => !(o.plan.general && o.rate === 0 && all.some(x => x.card === o.card && x !== o))).map(o => `<tr><td>${esc(o.card.short)}</td><td>${esc(o.plan.name)}<br><span class="k">${esc(o.rule.label)}</span></td><td class="n">${o.rate}%</td><td class="n">${amt ? pts(o.card, amt, o.rate).toLocaleString() : ""}</td></tr>`).join("")}</tbody></table></details>`;
@@ -403,7 +422,7 @@ function renderCards(){
     ${p.req ? `<p class="ms">${p.req === "bday" ? "限生日當月" : p.req === "jcb" ? "限 JCB 卡" : "需解鎖"}${reqOK(p) ? "（你符合）" : "（你目前不符合，到設定改）"}</p>` : ""}</div>`;
   v.innerHTML = `<p class="meta">資料日期 ${esc(fmtD(D.updated))}・每月更新一次・${esc(D.checkedBy)}</p>` +
     D.cards.map(c => {
-      const now = c.plans.filter(live), next = c.plans.filter(p => p.from > today());
+      const now = c.plans.filter(p => live(p)), next = c.plans.filter(p => p.from > today());
       return `<h2>${esc(c.name)}</h2><div class="card">
       <p class="ms">${esc(c.switchHow)}</p>
       <ul class="cond">${c.levelNote.map(t => `<li>${esc(t)}</li>`).join("")}<li>${esc(c.payNote)}</li><li>一般消費 ${c.general}%</li>

@@ -2,8 +2,10 @@
    r: 回饋率陣列。CUBE = [Level1, Level2, Level3]；台新 = [未設自動扣繳, 已設自動扣繳]
    m: 指定通路（店名關鍵字）；c: 整個類型都算；any: 不限通路；x: 排除類型；xm: 排除店名
    pay: 可用付款方式（未寫則用卡片預設）；hol: 限假日；cat: 名單店家的預設類型 */
+/* 走「小額支付平台」的連鎖手搖、早餐與小吃：台新好饗刷、假日刷與兩張卡的一般消費都不回饋（CUBE 樂饗購照算） */
+const SMALL_PAY = ["水巷茶弄", "50嵐", "麻古", "清心福全", "可不可", "迷客夏", "CoCo都可", "茶湯會", "鮮茶道", "大苑子", "得正", "五桐號", "龜記", "珍煮丹", "老賴茶棧", "萬波", "烏弄", "再睡5分鐘", "COMEBUY", "日出茶太", "茶之魔手", "八曜和茶", "鶴茶樓", "先喝道", "一沐日", "大茗", "UG TEA", "黑沃", "%Arabica", "Arabica", "八方雲集", "六扇門"];
 window.CARD_DATA = {
-  updated: "2026-12-23",
+  updated: "2026-12-24",
   checkedBy: "Claude（讀取兩家銀行官網）",
   sources: [
     { card: "cube", label: "國泰世華 CUBE 卡權益方案（指定通路）", url: "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/cube-list" },
@@ -19,6 +21,7 @@ window.CARD_DATA = {
     "2027/1/1 台新 Chill刷移除：饗饗、NAGOMI、CAFE ACME、Apple 直營、Studio A、GoPro、淘寶、PUMA、Onitsuka Tiger、HOKA、Salomon（用到 12/31）",
     "2027/1/1 台新 LINE Pay 領券加碼由 1.5% 降為 0.7%（合計 3.0%，每月上限 300 點，到 3/31）；一月券 2026/12/31 10:00 開領，二、三月要各領一次",
     "2027/1/1 台新 保險新戶（2026 年刷台新卡繳保費不超過 1,000 元）首筆保費領券再加 6%，上限 500 點，到 3/31；2026/12/29 10:00 開領",
+    "台新 保費分期 12 期 0 利率：2026/12/23 10:00 起可登錄，適用 2027/1/1–6/30 的保費；與一次付清 1.3% 只能擇一，兩個都登錄時以分期優先",
     "2026/12/31 CUBE 慶生月（10–12 月壽星）、JCB冬日遊、童樂匯（2026 版）、樂饗購週四 5% 加碼到期",
     "2027/1/1 CUBE 新權益：集精選移除 7-11、全聯、萬家福、IKEA、TAIL；玩數位移除淘寶；趣旅行移除 Airbnb、Booking.com、iRent、和運、格上，改列國內飯店集團",
     "2027/1/1 CUBE 樂饗購 美食家活動改為 Lv2、Lv3 專屬（單月餐廳滿 1 萬送 5% 券，累積 3 次再享指定餐廳回饋 1,000 點）",
@@ -26,6 +29,16 @@ window.CARD_DATA = {
     "2027/3/1 CUBE 每月指定消費上限由「信用額度＋50 萬」降為「信用額度＋20 萬」"
   ],
   changelog: [
+    { date: "2026-12-24", items: [
+      "兩家銀行官網重新查核：CUBE 目前與 2027 新權益、台新 Chill刷 2.0 名單都沒有變動；Chill刷 2027 年確定延到 3/31",
+      "更正：台新「好饗刷」不含連鎖速食與走小額支付的連鎖手搖（麥當勞、摩斯、50嵐、麻古、八方雲集等），這些店改推薦 CUBE 樂饗購；一般消費與假日刷也同步改為不回饋",
+      "更正：台新「天天刷」現行名單沒有嘟嘟房，已移除；三商美邦保費不回饋",
+      "新增：台新 Chill刷到 12/31 也適用茶之魔手、八曜和茶；LINE GO 用 LINE Pay 付也有天天刷 3.3%；好饗刷補上永樂酒店、了了礁溪等 4 家飯店",
+      "新增「繳費稅金」類型：水電瓦斯、電信費、稅金、學費、儲值等兩張卡都沒有回饋，會直接寫出來",
+      "操作：店名欄加上清除鍵，空白時列出最近查過的店，點一下就能再查（只存在這台裝置）",
+      "操作：按鍵盤的「完成」會收起鍵盤並捲到結論",
+      "查詢：修正「spa」被當成停車、「apple」被當成 Apple 媒體服務、全聯等店誤提示假日刷；補上小七、旭集、計程車、眼鏡行等常見說法"
+    ] },
     { date: "2026-12-23", items: [
       "台新公布 Chill刷 2.0（2027/1/1–3/31），已加入新名單；現行名單用到 12/31",
       "台新 LINE Pay 領券加碼 2027/1/1 起改為 0.7%（合計 3.0%，每月上限 300 點）",
@@ -54,7 +67,7 @@ window.CARD_DATA = {
   cards: [
     {
       id: "cube", name: "國泰 CUBE 卡", short: "CUBE", unit: "小樹點", rateBy: "level", round: "round",
-      general: 0.3, generalX: ["cvs"], generalXm: ["全聯", "大全聯"],
+      general: 0.3, generalX: ["cvs", "fastfood", "bill"], generalXm: ["全聯", "大全聯", ...SMALL_PAY],
       pay: ["card", "intl"],
       switchHow: "CUBE App › 權益方案切換。每日限換 1 次，當天 0 點起的消費都算新方案。",
       levelNote: ["Level 1：持有正卡", "Level 2：用 CUBE App 繳卡費或本行帳戶自動扣繳", "Level 3：國泰世華財富管理貴賓"],
@@ -131,7 +144,7 @@ window.CARD_DATA = {
           note: "要用全支付（2027 起含 PX Pay）綁 CUBE 付款，店家需收全支付。",
           rules: [
           { label: "全聯／大全聯", r: [2, 2, 2], cat: "market", m: ["全聯", "大全聯"] },
-          { label: "全支付國內通路", r: [2, 2, 2], any: true, x: ["insurance", "overseas"] }
+          { label: "全支付國內通路", r: [2, 2, 2], any: true, x: ["insurance", "overseas", "bill"] }
         ] },
         { id: "bday", name: "慶生月", from: "2026-10-01", to: "2026-12-31", req: "bday",
           note: "限生日當月的壽星（10–12 月生日）。",
@@ -180,7 +193,7 @@ window.CARD_DATA = {
         { id: "kids", name: "童樂匯", from: "2026-07-01", to: "2026-12-31", req: "kids",
           note: "需先解鎖（本人與未成年子女都有國泰帳戶）。",
           rules: [
-          { label: "親子餐廳 5%", r: [5, 5, 5], cat: "food", m: ["壽司郎", "雞湯大叔", "陶板屋", "YAYOI", "彌生軒", "大戶屋", "大樹先生的家", "Money Jump", "小島3.5度"] },
+          { label: "親子餐廳 5%", r: [5, 5, 5], cat: "food", m: ["壽司郎", "雞湯大叔", "陶板屋", "YAYOI", "彌生軒", "大戶屋", "大樹先生的家", "Money Jump", "小島3.5度"], note: "陶板屋限用王品瘋Pay 結帳；彌生軒限街邊店" },
           { label: "親子育樂 5%", r: [5, 5, 5], cat: "fun", m: ["Klook", "東京迪士尼", "環球影城", "麗寶樂園", "六福村", "九族文化村", "劍湖山", "義大遊樂世界", "小叮噹", "Xpark", "巧虎夢想樂園"] },
           { label: "母嬰用品 5%", r: [5, 5, 5], cat: "other", m: ["卡多摩", "媽咪愛", "樂兒屋", "寶齡", "安琪兒", "宜兒樂", "麗兒采家", "Taobaby", "俏媽咪", "媽媽好"] },
           { label: "親子飯店 5%", r: [5, 5, 5], cat: "travel", m: ["台北喜來登", "蘭城晶英", "台南晶英", "礁溪寒沐", "笠復威斯汀", "煙波大飯店新竹湖濱館", "麗寶福容", "雲品溫泉", "和逸飯店", "義大皇家", "高雄萬豪", "墾丁凱撒", "遠雄悅來", "瑞穗天合", "六福莊", "礁溪鳳凰", "名人堂花園"], note: "限飯店官網訂房；館內餐廳、婚宴不算" },
@@ -205,7 +218,7 @@ window.CARD_DATA = {
     },
     {
       id: "ts", name: "台新玫瑰卡（Richart 切換刷）", title: "台新玫瑰卡", short: "台新", unit: "台新Point", rateBy: "autopay", round: "floor",
-      general: 0.3, generalX: ["cvs"], generalXm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"],
+      general: 0.3, generalX: ["cvs", "fastfood", "bill"], generalXm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One", "三商美邦", ...SMALL_PAY],
       pay: ["card", "intl", "tspay"],
       switchHow: "Richart Life App › 信用卡 › 轉換權益。每日限換 1 次、23:59 前；當天 0 點起的消費都算新方案。",
       levelNote: ["未設定：所有方案 1.3%", "已用台新帳戶（含 Richart）自動扣繳台新卡費：3.3%～10%", "要在結帳日 3 個工作天前設定，次期帳單結帳後生效"],
@@ -216,6 +229,7 @@ window.CARD_DATA = {
           rules: [
           { label: "瘋聚會 10%", r: [1.3, 10], cat: "food", m: ["詹記", "萬客什鍋", "海底撈", "屋馬", "茶六", "新村站著吃", "燒肉政宗", "碳佐麻里", "雞湯大叔", "gonna", "BRUN", "不然", "CAFE ACME", "The Antipodean", "貳樓", "Second Floor", "樂子", "the Diner", "Fake Sober", "Draft Land", "臺虎精釀", "台虎精釀", "啜飲室", "ABV", "Bar TCRC", "Bar Home", "Phowa", "MOONROCK", "台灣代駕", "Motodomo"] },
           { label: "日常續命 10%", r: [1.3, 10], cat: "drink", m: ["50嵐", "得正", "五桐號", "龜記", "UG TEA", "叮哥茶飲", "CAFE!N", "硬咖啡", "%Arabica", "Arabica", "COMPOSE COFFEE"] },
+          { label: "日常續命 10%", r: [1.3, 10], cat: "drink", m: ["茶之魔手", "八曜和茶"], note: "這兩家已從活動頁名單下架，但台新注意事項寫明仍可回饋" },
           { label: "約會犒賞 5%", r: [1.3, 5], cat: "food", m: ["饗饗", "INPARADISE", "NAGOMI"] },
           { label: "應援追星 5%", r: [1.3, 5], cat: "fun", m: ["WEVERSE", "K-MONSTAR", "微樂客", "五大唱片", "仙女樹", "FANME", "NOL"] },
           { label: "熬夜追更 5%", r: [1.3, 5], cat: "digital", m: ["巴哈姆特", "BOOK WALKER", "Animate", "樂天KOBO", "Kobo", "Readmoo", "讀墨", "Netflix", "Disney+", "愛爾達"] },
@@ -244,14 +258,15 @@ window.CARD_DATA = {
         { id: "pay", name: "Pay著刷", from: "2026-01-01", to: "2027-12-31",
           note: "台新Pay 帳單要出現 TS＊、T- 或「台新電子支付」才算；超商用台新Pay 單筆上限 3,000 元。LINE Pay 領券加碼：先在 Richart Life App 領券、綁台新官方 LINE 個人化服務且已設自動扣繳，LINE Pay 再加 1.5%（合計 3.8%，每月上限 500 點，至 2026/12/31）；2027/1/1–3/31 改為再加 0.7%（合計 3.0%，每月上限 300 點，每月要重新領券）。",
           rules: [
-          { label: "台新Pay／台新Pay+ 綁定", r: [1.3, 3.8], any: true, pay: ["tspay"], x: ["insurance"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"] },
-          { label: "LINE Pay／全盈+Pay 綁定", r: [1.3, 2.3], any: true, pay: ["linepay"], x: ["insurance", "overseas"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"] }
+          { label: "台新Pay／台新Pay+ 綁定", r: [1.3, 3.8], any: true, pay: ["tspay"], x: ["insurance", "bill"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"] },
+          { label: "LINE Pay／全盈+Pay 綁定", r: [1.3, 2.3], any: true, pay: ["linepay"], x: ["insurance", "overseas", "bill"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"] }
         ] },
         { id: "daily", name: "天天刷", from: "2026-01-01", to: "2027-12-31", rules: [
           { label: "兩大超商（限台新Pay）", r: [1.3, 3.3], cat: "cvs", pay: ["tspay"], m: ["全家", "7-11", "7-ELEVEN", "統一超商"] },
           { label: "日常採買", r: [1.3, 3.3], cat: "market", m: ["萬家福", "樂家康", "大買家", "唐吉訶德", "DON DON DONKI", "LOPIA", "智生活"] },
-          { label: "通勤交通", r: [1.3, 3.3], cat: "transport", m: ["臺鐵", "台鐵", "高鐵", "台灣大車隊", "LINE GO", "LINEGO", "Yoxi", "Uber", "Bolt"] },
-          { label: "加油充電停車", r: [1.3, 3.3], cat: "fuel", m: ["中油", "全國加油", "全國特急電", "EVOASIS", "源點", "EVALUE", "華城電能", "USPACE", "Autopass", "車麻吉", "嘟嘟房"] },
+          { label: "通勤交通", r: [1.3, 3.3], cat: "transport", m: ["臺鐵", "台鐵", "高鐵", "台灣大車隊", "Yoxi", "Uber", "Bolt"] },
+          { label: "通勤交通（LINE GO）", r: [1.3, 3.3], cat: "transport", pay: ["card", "intl", "linepay"], m: ["LINE GO", "LINEGO"] },
+          { label: "加油充電停車", r: [1.3, 3.3], cat: "fuel", m: ["中油", "全國加油", "全國特急電", "EVOASIS", "源點", "EVALUE", "華城電能", "USPACE", "Autopass", "車麻吉"] },
           { label: "藥妝藥局", r: [1.3, 3.3], cat: "drug", m: ["寶雅", "康是美", "屈臣氏", "杏一", "大樹藥局", "丁丁藥局", "佑全", "健康人生"] }
         ] },
         { id: "big", name: "大筆刷", from: "2026-01-01", to: "2027-12-31",
@@ -263,13 +278,13 @@ window.CARD_DATA = {
           { label: "時尚品味", r: [1.3, 3.3], cat: "fashion", m: ["UNIQLO", "GU", "ZARA", "NET", "lululemon"] }
         ] },
         { id: "feast", name: "好饗刷", from: "2026-01-01", to: "2027-12-31",
-          note: "全臺餐廳（收單類別為餐廳）都算；百貨、飯店、商場裡的餐廳，以及走小額支付的連鎖速食／手搖不算。",
+          note: "全臺餐廳（收單類別為餐廳）都算；百貨、飯店、商場裡的餐廳，酒吧，以及走小額支付的連鎖速食／手搖不算。",
           rules: [
-          { label: "全臺餐飲（不含餐券）", r: [1.3, 3.3], c: ["food", "drink", "fastfood"], cat: "food", m: ["王品"], xm: ["麥當勞", "肯德基", "水巷茶弄"] },
+          { label: "全臺餐飲（不含餐券）", r: [1.3, 3.3], c: ["food", "drink"], cat: "food", m: ["王品"], xm: SMALL_PAY },
           { label: "外送平台", r: [1.3, 3.3], cat: "delivery", m: ["Uber Eats", "foodpanda"] },
           { label: "購票娛樂", r: [1.3, 3.3], cat: "fun", m: ["拓元", "tixCraft", "KKTIX", "年代售票", "寬宏", "OPENTIX", "FunNow"] },
           { label: "指定 KTV", r: [1.3, 3.3], cat: "fun", m: ["錢櫃", "好樂迪", "ONCOR", "sing!go", "享溫馨"] },
-          { label: "指定飯店（不含票券）", r: [1.3, 3.3], cat: "travel", m: ["晶華", "晶泉丰旅", "晶英", "捷絲旅", "君品", "雲品", "翰品", "兆品", "品文旅", "雲朗", "萬豪", "W HOTEL", "喜來登", "萬麗", "萬怡", "福朋", "然一", "艾美", "賦樂", "宿之", "雅樂軒", "威斯汀", "萬楓", "MOXY", "煙波", "老爺", "福華", "華安大飯店", "漢來", "君悅", "洲際", "寒沐"] }
+          { label: "指定飯店（不含票券）", r: [1.3, 3.3], cat: "travel", m: ["晶華", "晶泉丰旅", "晶英", "捷絲旅", "君品", "雲品", "翰品", "兆品", "品文旅", "雲朗", "萬豪", "W HOTEL", "喜來登", "萬麗", "萬怡", "福朋", "然一", "艾美", "賦樂", "宿之", "雅樂軒", "威斯汀", "萬楓", "MOXY", "煙波", "老爺", "福華", "華安大飯店", "漢來", "君悅", "洲際", "寒沐", "寶桑町屋", "蘇卡利", "了了礁溪", "永樂酒店"] }
         ] },
         { id: "fun", name: "數趣刷", from: "2026-01-01", to: "2027-12-31", rules: [
           { label: "網購平台", r: [1.3, 3.3], cat: "online", m: ["蝦皮", "momo", "酷澎", "Coupang", "PChome", "淘寶", "Amazon", "東森", "博客來", "Richart Mart", "PayEasy", "iHerb", "SHEIN", "Farfetch", "Olive Young"] },
@@ -287,12 +302,12 @@ window.CARD_DATA = {
         { id: "holiday", name: "假日刷", from: "2026-01-01", to: "2027-12-31", pay: ["card", "intl", "tspay", "linepay"],
           note: "限國內例假日／國定假日（依人事行政總處公告，不含颱風假）；超商、繳稅費不算。保費限線上投保或手動刷卡，保險公司自動扣繳只有 1.3%。",
           rules: [
-          { label: "假日不限通路", r: [1.3, 2], any: true, hol: true, x: ["cvs", "overseas"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One"] }
+          { label: "假日不限通路", r: [1.3, 2], any: true, hol: true, x: ["cvs", "overseas", "fastfood", "bill"], xm: ["全聯", "大全聯", "YouTube", "Spotify", "Apple 媒體服務", "Google Play", "Google One", "三商美邦", ...SMALL_PAY] }
         ] },
         { id: "ins", name: "任一方案", from: "2026-01-01", to: "2027-12-31", noSwitch: true,
           note: "保費一次付清 1.3%，不用切換、不看自動扣繳。",
           rules: [
-          { label: "保費一次付清", r: [1.3, 1.3], c: ["insurance"] }
+          { label: "保費一次付清", r: [1.3, 1.3], c: ["insurance"], xm: ["三商美邦"] }
         ] }
       ]
     }

@@ -42,7 +42,13 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,su
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{font:inherit;font-size:15px;border:0;background:var(--panel);color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#res{margin-top:16px}
+#res{margin-top:16px;scroll-margin-top:76px}
+.inp{position:relative}.inp input{padding-right:50px}
+.inp button{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:22px;line-height:1;cursor:pointer}
+.inp button[hidden],#recent[hidden]{display:none}
+#recent{margin-top:8px;align-items:center}
+#recent .k{margin-right:2px}
+#recent .clr{border-color:transparent;background:none;color:var(--mute)}
 .card{background:var(--panel);border-radius:14px;padding:16px;border:1.5px solid var(--line)}
 .win{border:0;background:var(--ink);color:var(--bg)}
 .win .k{color:color-mix(in srgb,var(--bg) 70%,transparent)}
@@ -96,9 +102,10 @@ h3{font-size:17px;margin:14px 0 4px}
 <main>
 <section id="v-q">
   <label class="f" for="name">店名</label>
-  <input type="text" id="name" placeholder="例如：貳樓、海底撈、蝦皮" autocomplete="off" enterkeyhint="done">
+  <div class="inp"><input type="text" id="name" placeholder="例如：貳樓、海底撈、蝦皮" autocomplete="off" enterkeyhint="done"><button type="button" id="clr" aria-label="清除店名" hidden>×</button></div>
+  <div class="chips" id="recent" aria-label="最近查過的店" hidden></div>
   <div class="row">
-    <div><label class="f" for="amt">金額（元）</label><input type="number" id="amt" inputmode="numeric" min="0" placeholder="1000"></div>
+    <div><label class="f" for="amt">金額（元）</label><input type="number" id="amt" inputmode="numeric" min="0" placeholder="1000" enterkeyhint="done"></div>
     <div><label class="f">日子</label><div class="seg" id="day"><button type="button" data-v="0">平日</button><button type="button" data-v="1">假日</button></div></div>
   </div>
   <label class="f">付款方式</label>
@@ -138,25 +145,26 @@ h3{font-size:17px;margin:14px 0 4px}
 <script>
 {
 const D = window.CARD_DATA;
-const CATS = [["auto","自動判斷"],["food","餐廳"],["drink","手搖／咖啡"],["fastfood","速食"],["delivery","外送"],["dept","百貨商場"],["cvs","超商"],["market","超市量販"],["online","網購"],["digital","數位訂閱／AI"],["transport","交通叫車"],["fuel","加油充電停車"],["drug","藥妝"],["travel","機票訂房"],["overseas","海外消費"],["home","家居"],["fashion","服飾運動"],["fun","娛樂購票"],["fitness","健身"],["insurance","保費"],["other","其他"]];
+const CATS = [["auto","自動判斷"],["food","餐廳"],["drink","手搖／咖啡"],["fastfood","速食"],["delivery","外送"],["dept","百貨商場"],["cvs","超商"],["market","超市量販"],["online","網購"],["digital","數位訂閱／AI"],["transport","交通叫車"],["fuel","加油充電停車"],["drug","藥妝"],["travel","機票訂房"],["overseas","海外消費"],["home","家居"],["fashion","服飾運動"],["fun","娛樂購票"],["fitness","健身"],["insurance","保費"],["bill","繳費稅金"],["other","其他"]];
 const CATN = Object.fromEntries(CATS);
 const PAYS = [["card","實體卡"],["intl","Apple／Google Pay"],["linepay","LINE Pay"],["tspay","台新Pay"],["pxpay","全支付"],["other","其他 Pay"]];
 const PAYN = Object.fromEntries(PAYS);
 
 /* 不在任何指定通路名單裡、但類型很明確的連鎖店 */
 const KNOWN = {
-  food:["鼎泰豐","瓦城","大心","王品","西堤","陶板屋","原燒","夏慕尼","藝奇","石二鍋","饗食天堂","饗泰多","欣葉","添好運","點點心","一蘭","一風堂","涓豆腐","八方雲集","四海遊龍","藏壽司","定食8","大戶屋","薩莉亞","春水堂","呷哺呷哺","這一鍋","老乾杯","築間","馬辣","肉多多","青花驕","胡同","莫凡彼","樂雅樂","金色三麥","晶宴","漢來海港","極炙","Toasteria","聚北海道","橘色涮涮屋","彌生軒","豆府","乾杯","燒肉Like","銀座杏子","杏子豬排","勝博殿","蘭丸","三商巧福","鬍鬚張","金峰","梁社漢","福勝亭","爭鮮","錢都","牛角","秀蘭小館","度小月","阜杭豆漿","上引水產","饗饗","海底撈","詹記","貳樓","屋馬","茶六","雞湯大叔","鼎王","無老鍋","老四川","壽司郎","必勝客","達美樂","拿坡里","Pizza Hut","Domino"],
-  drink:["星巴克","Starbucks","路易莎","Louisa","cama","85度C","清心福全","可不可","迷客夏","CoCo都可","麻古","茶湯會","鮮茶道","大苑子","五十嵐","50嵐","得正","五桐號","龜記","珍煮丹","老賴茶棧","萬波","烏弄","再睡5分鐘","COMEBUY","日出茶太","黑沃","伯朗咖啡","丹堤","怡客","Mister Donut","多那之","Krispy Kreme"],
+  insurance:["三商美邦"],
+  food:["鼎泰豐","瓦城","大心","王品","西堤","陶板屋","原燒","夏慕尼","藝奇","石二鍋","饗食天堂","饗泰多","欣葉","添好運","點點心","一蘭","一風堂","涓豆腐","八方雲集","四海遊龍","藏壽司","定食8","大戶屋","薩莉亞","春水堂","呷哺呷哺","這一鍋","老乾杯","築間","馬辣","肉多多","青花驕","胡同","莫凡彼","樂雅樂","金色三麥","晶宴","漢來海港","極炙","Toasteria","聚北海道","橘色涮涮屋","彌生軒","豆府","乾杯","燒肉Like","銀座杏子","杏子豬排","勝博殿","蘭丸","三商巧福","鬍鬚張","金峰","梁社漢","福勝亭","爭鮮","錢都","牛角","秀蘭小館","度小月","阜杭豆漿","上引水產","饗饗","海底撈","詹記","貳樓","屋馬","茶六","雞湯大叔","鼎王","無老鍋","老四川","壽司郎","必勝客","達美樂","拿坡里","Pizza Hut","Domino","旭集","島語","悟饕","六扇門"],
+  drink:["星巴克","Starbucks","路易莎","Louisa","cama","85度C","清心福全","可不可","迷客夏","CoCo都可","麻古","茶湯會","鮮茶道","大苑子","五十嵐","50嵐","得正","五桐號","龜記","珍煮丹","老賴茶棧","萬波","烏弄","再睡5分鐘","COMEBUY","日出茶太","黑沃","伯朗咖啡","丹堤","怡客","Mister Donut","多那之","Krispy Kreme","茶之魔手","八曜和茶","鶴茶樓","先喝道","水巷茶弄"],
   fastfood:["麥當勞","McDonald","肯德基","KFC","摩斯","MOS","漢堡王","Burger King","頂呱呱","Subway","胖老爹","丹丹漢堡","拉亞漢堡","麥味登","弘爺漢堡","Q Burger"],
   delivery:["Uber Eats","foodpanda","熊貓"],
   market:["全聯","大全聯","家樂福","Carrefour","好市多","Costco","愛買","美廉社","頂好","Jasons","city'super","楓康","大買家","萬家福","LOPIA","唐吉訶德"],
   cvs:["7-11","7-ELEVEN","統一超商","全家","FamilyMart","萊爾富","OK超商","OK mart"],
-  dept:["新光三越","SOGO","遠東百貨","微風","台北101","京站","夢時代","漢神","大葉高島屋","LaLaport","華泰名品城","Global Mall","環球購物中心","統一時代","誠品生活"],
-  drug:["寶雅","康是美","屈臣氏","大樹藥局","杏一","丁丁藥局","日藥本舖","松本清","札幌藥妝"],
+  dept:["新光三越","SOGO","遠東百貨","微風","台北101","京站","夢時代","漢神","大葉高島屋","LaLaport","華泰名品城","Global Mall","環球購物中心","統一時代","誠品生活","義享天地","裕隆城"],
+  drug:["寶雅","康是美","屈臣氏","大樹藥局","杏一","丁丁藥局","日藥本舖","松本清","札幌藥妝","小三美日","美華泰"],
   online:["蝦皮","momo","PChome","酷澎","Coupang","淘寶","天貓","Yahoo購物","博客來","Amazon","樂天市場","SHEIN","Pinkoi","露天"],
   digital:["Netflix","Disney+","Spotify","YouTube","ChatGPT","OpenAI","Claude","Gemini","Notion","Canva","Steam","PlayStation","Nintendo","KKBOX","Google One"],
-  transport:["Uber","台灣大車隊","高鐵","台鐵","臺鐵","Yoxi","LINE GO","iRent","Bolt","GoShare","WeMo","YouBike"],
-  fuel:["中油","台塑石油","全國加油","台亞","福懋","嘟嘟房","車麻吉","U-POWER","特斯拉超充"],
+  transport:["Uber","台灣大車隊","高鐵","台鐵","臺鐵","Yoxi","LINE GO","iRent","Bolt","GoShare","WeMo","YouBike","Gogoro"],
+  fuel:["中油","台塑石油","全國加油","台亞","福懋","嘟嘟房","車麻吉","U-POWER","特斯拉超充","台灣聯通"],
   travel:["Agoda","Booking.com","Klook","KKday","Trip.com","Airbnb","Hotels.com","Expedia","雄獅","可樂旅遊","東南旅遊","長榮航空","中華航空","星宇航空","台灣虎航"],
   home:["IKEA","宜得利","NITORI","特力屋","HOLA","無印良品","MUJI","大創","DAISO","3COINS","LOFT"],
   fashion:["UNIQLO","GU","ZARA","H&M","NET","lululemon","Nike","Adidas","PUMA","New Balance","ABC-MART","迪卡儂","Decathlon"],
@@ -171,7 +179,7 @@ const ALIAS_IN = [
   ["世界健身","World Gym"],["網飛","Netflix"],["優衣庫","UNIQLO"],["宜家家居","IKEA"],["55688","台灣大車隊"],["誠品線上","誠品生活"],
   ["iCloud","Apple 媒體服務"],["App Store","Apple 媒體服務"],["Apple Music","Apple 媒體服務"],["Apple TV","Apple 媒體服務"],["iTunes","Apple 媒體服務"]
 ];
-const ALIAS_EQ = {"小7":"7-11","seven":"7-11","宜家":"IKEA","nb":"New Balance","ubereat":"Uber Eats","漢神":"漢神百貨","三井":"MITSUI OUTLET","樂天":"樂天市場","max":"HBO Max"};
+const ALIAS_EQ = {"小7":"7-11","小七":"7-11","poya":"寶雅","pchome24h":"PChome","apple":"Apple Store","蘋果":"Apple Store","台中三井":"LaLaport","seven":"7-11","宜家":"IKEA","nb":"New Balance","ubereat":"Uber Eats","漢神":"漢神百貨","三井":"MITSUI OUTLET","樂天":"樂天市場","max":"HBO Max"};
 /* 只打地名時當作海外消費 */
 const CAT_EQ = Object.fromEntries("日本 東京 大阪 京都 沖繩 北海道 韓國 首爾 釜山 泰國 曼谷 香港 新加坡 美國 歐洲 海外 國外".split(" ").map(k => [k, "overseas"]));
 /* 這些短名包在長名裡時是不同的店，只認長名（例：大全聯≠全聯） */
@@ -179,6 +187,7 @@ const DISTINCT = new Set(["uber","全聯","洲際","sogo","tutorabc","loft","三
 
 /* 店名關鍵字（依序判斷，越前面越優先） */
 const KW = [
+  ["bill",["水費","電費","水電","瓦斯費","電信費","電話費","繳稅","所得稅","牌照稅","地價稅","房屋稅","燃料稅","燃料費","學費","健保費","規費","罰單","罰鍰","路邊停車","加值","儲值","eTag"]],
   ["insurance",["保費","保險","人壽","產險"]],
   ["travel",["飯店","酒店","旅館","民宿","大飯店","旅行社","航空","Hotel","Resort","Inn"]],
   ["fuel",["加油","充電","停車"]],
@@ -193,7 +202,8 @@ const KW = [
   ["online",["購物網","網購","商城"]],
   ["home",["家居","傢俱","家具","寢具"]],
   ["fashion",["服飾","鞋","運動用品"]],
-  ["other",["診所","醫院","牙醫","書店"]]
+  ["other",["診所","醫院","牙醫","書店","書局","眼鏡","美髮","理髮","按摩","SPA","花店","五金","寵物"]],
+  ["transport",["計程車","客運","公車","捷運"]]
 ];
 
 const isAscii = s => /^[\x00-\x7f]+$/.test(s);
@@ -217,7 +227,9 @@ function hitKeys(input, keys){
   if (full.length) return new Set(full.map(norm));
   const minLen = isAscii(input) ? 3 : 2;
   if (n.length < minLen) return new Set();
-  return new Set(keys.filter(k => norm(k).includes(n)).map(norm));
+  /* 英文只比對單字開頭，避免「spa」對到 USPACE */
+  const part = isAscii(input) ? k => { const w = k.toLowerCase().replace(/[-_.·・'’]/g, " ").split(/[^a-z0-9+%&]+/); return w.some((_, i) => w.slice(i).join("").startsWith(n)); } : k => norm(k).includes(n);
+  return new Set(keys.filter(part).map(norm));
 }
 
 const S_KEY = "ccHelper.settings.v1";
@@ -241,7 +253,7 @@ const ALLKEYS = [...new Set(D.cards.flatMap(c => c.plans.flatMap(p => p.rules.fl
 const st = {name:"", amt:"", cat:"auto", hol: [0,6].includes(new Date().getDay()) ? 1 : 0};
 
 /* 百貨、超商、藥局等名單幾乎全包的類型不列入，仍可套用名單 */
-const KWSET = new Map(KW.filter(([cat]) => ["food","drink","fitness","fun","insurance","other"].includes(cat)).flatMap(([cat, kws]) => kws.map(k => [norm(k), cat])));
+const KWSET = new Map(KW.filter(([cat]) => ["food","drink","fitness","fun","insurance","bill","other"].includes(cat)).flatMap(([cat, kws]) => kws.map(k => [norm(k), cat])));
 function canon(name){
   const eq = ALIAS_EQ[norm(name)];
   if (eq) return eq;
@@ -335,7 +347,33 @@ function conds(o, amt){
 
 const card0 = D.cards.find(c => c.id === "cube"), card1 = D.cards.find(c => c.id === "ts");
 
+/* 最近查過的店：只存在這台裝置 */
+const R_KEY = "ccHelper.recent.v1";
+let recent = (() => { try { const a = JSON.parse(localStorage.getItem(R_KEY)); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch(e){ return []; } })();
+const saveRecent = () => { try { localStorage.setItem(R_KEY, JSON.stringify(recent)); } catch(e){} };
+function remember(){
+  const n = st.name.trim();
+  if (!n || n.length > 30 || !classify(n).cat && st.cat === "auto") return;
+  recent = [n, ...recent.filter(x => norm(x) !== norm(n))].slice(0, 6);
+  saveRecent();
+}
+function setName(v){ st.name = v; st.cat = "auto"; st.open = false; document.getElementById("name").value = v; render(); }
+/* 收起鍵盤後，結論超出畫面就捲過去 */
+function showResult(){
+  document.activeElement?.blur();
+  setTimeout(() => {
+    const w = document.querySelector("#res .win");
+    if (w && w.getBoundingClientRect().bottom > innerHeight) document.getElementById("res").scrollIntoView({block:"start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
+  }, 250);
+}
+
 function render(){
+  {
+    const box = document.getElementById("recent"), show = !st.name && recent.length > 0;
+    document.getElementById("clr").hidden = !st.name;
+    box.hidden = !show;
+    if (show) box.innerHTML = `<span class="k">最近查過</span>${recent.map((n, i) => `<button type="button" data-i="${i}">${esc(n)}</button>`).join("")}<button type="button" class="clr">清除紀錄</button>`;
+  }
   const res = document.getElementById("res");
   const amt = Math.max(0, +st.amt || 0);
   const name = st.name.trim();
@@ -362,7 +400,11 @@ function render(){
     cls.src === "kw" ? `依店名判斷為「${CATN[cat]}」` :
     `判斷為「${CATN[cat]}」${win.byName ? "，在指定通路名單內" : ""}`;
   const L = conds(win, amt);
-  let html = `<div class="card win">
+  let html = win.rate === 0 ? `<div class="card win">
+    <div class="k">${esc(why)}</div>
+    <div class="who">兩張卡都沒有回饋</div>
+    <div class="k">用「${esc(PAYN[S.pay])}」付這類消費，兩家銀行都列為不回饋項目，刷哪張都一樣。</div>
+  </div>` : `<div class="card win">
     <div class="k">${esc(why)}</div>
     <div class="who">刷 ${esc(win.card.title || win.card.name)}</div>
     <div>${win.plan.general ? `<span class="step">不用切換</span>` : win.plan.noSwitch ? `<span class="step">不用切換</span>` : `<span class="step">先切「${esc(win.plan.name)}」</span>`} <span class="k">　${esc(win.rule.label)}</span></div>
@@ -371,7 +413,7 @@ function render(){
     ${L.length ? `<ul class="cond">${L.map(([c,t]) => `<li class="${c}">${esc(t)}</li>`).join("")}</ul>` : ""}
   </div>`;
   const dpts = amt ? pts(win.card, amt, win.rate) - pts(sec.card, amt, sec.rate) : null;
-  html += `<div class="card second">
+  if (win.rate > 0) html += `<div class="card second">
     <div><div class="k">次選</div><div><b>${esc(sec.card.short)}</b> ${sec.plan.general ? "一般消費" : sec.plan.noSwitch ? esc(sec.plan.name) : `切「${esc(sec.plan.name)}」`}</div></div>
     <div class="r">${sec.rate}%</div>
     <div class="diff">${win.rate === sec.rate ? "一樣" : amt ? `少 ${dpts.toLocaleString()} 點` : `少 ${(Math.round((win.rate - sec.rate)*10)/10)}%`}</div>
@@ -407,7 +449,10 @@ function render(){
       else if (nx.rate < win.rate) hints.push(`${fmtD(from)} 起這樣刷最高剩 ${nx.rate}%（${nx.card.short}${p}），要買趁 ${fmtD(isoAdd(from, -1))} 前。`);
     }
   }
-  if (!st.hol && card1.plans.some(p => p.id === "holiday" && live(p)) && win.rate < (S.auto ? 2 : 1.3) && cat !== "cvs") hints.push(`如果是假日，台新「假日刷」不限通路 ${S.auto ? 2 : 1.3}%。`);
+  if (!st.hol){
+    const h = evalCard(card1, {...ctx, hol:1}).find(o => o.plan.id === "holiday");
+    if (h && h.rate > win.rate) hints.push(`如果是假日，台新「假日刷」不限通路 ${h.rate}%。`);
+  }
   if (hints.length) html += hints.map(h => `<div class="hint">${esc(h)}</div>`).join("");
   html += `<details><summary>看全部方案比較</summary><table><tbody>${all.filter(o => !(o.plan.general && o.rate === 0 && all.some(x => x.card === o.card && x !== o))).map(o => `<tr><td>${esc(o.card.short)}</td><td>${esc(o.plan.name)}<br><span class="k">${esc(o.rule.label)}</span></td><td class="n">${o.rate}%</td><td class="n">${amt ? pts(o.card, amt, o.rate).toLocaleString() : ""}</td></tr>`).join("")}</tbody></table></details>`;
   html += `<p class="meta">資料日期 ${esc(fmtD(D.updated))}・以銀行官網為準（來源在「我的卡片」）</p>`;
@@ -447,6 +492,15 @@ function syncInputs(){
   document.getElementById("bm").value = String(S.bm); document.getElementById("dt").value = S.dt;
 }
 document.getElementById("name").addEventListener("input", e => { st.name = e.target.value; st.cat = "auto"; render(); });
+document.getElementById("name").addEventListener("change", remember);
+document.addEventListener("visibilitychange", () => { if (document.hidden) remember(); });
+for (const id of ["name","amt"]) document.getElementById(id).addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) showResult(); });
+document.getElementById("clr").addEventListener("click", () => { remember(); setName(""); document.getElementById("name").focus(); });
+document.getElementById("recent").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.classList.contains("clr")){ recent = []; saveRecent(); render(); return; }
+  setName(recent[+b.dataset.i]); remember(); showResult();
+});
 document.getElementById("amt").addEventListener("input", e => { st.amt = e.target.value; render(); });
 document.getElementById("pay").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.pay = b.dataset.v; save(); syncInputs(); render(); });
 document.getElementById("cat").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; st.cat = b.dataset.v; st.open = false; render(); });
